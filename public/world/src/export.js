@@ -12,7 +12,7 @@
 
 import { VERSION } from './version.js';
 
-const GENERATOR = `OpenGeoWorld ${VERSION} (Urban Geo Analytics)`;
+const GENERATOR = `Tailabout world ${VERSION}`;
 const r6 = (x) => Math.round(x * 1e6) / 1e6, r7 = (x) => Math.round(x * 1e7) / 1e7, r2 = (x) => Math.round(x * 100) / 100;
 const lonLat = ([lat, lon]) => [r7(lon), r7(lat)];
 const closeRing = (ring) => (ring.length && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) ? [...ring, ring[0]] : ring);

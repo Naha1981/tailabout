@@ -1,21 +1,21 @@
-/* OpenGeoWorld: Urban Geo Analytics colours (navy, blue, cyan, orange line), Inter + Michroma. */
+/* Tailabout world colours (forest, cream, lime), Inter + Michroma. */
 @font-face { font-family: "Inter"; src: url("../assets/fonts/Inter-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("../assets/fonts/Inter-SemiBold.woff") format("woff"); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: "Michroma"; src: url("../assets/fonts/Michroma-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {
-  --bg: #070e1f;
-  --bg-2: #091329;
-  --panel: #0b1630;
-  --panel-2: #13234a;
-  --line: #22355f;
-  --line-2: #2f4675;
-  --text: #e8eef9;
-  --muted: #93a4c4;
-  --accent: #3f8cff;
-  --accent-2: #2a66d9;
-  --cyan: #5ad2ff;
-  --orange: #f08a24;
+  --bg: #0a1a17;
+  --bg-2: #0d221e;
+  --panel: #102B27;
+  --panel-2: #163a33;
+  --line: #234740;
+  --line-2: #2f5a50;
+  --text: #F5F1E8;
+  --muted: #a8bdb2;
+  --accent: #C8F36B;
+  --accent-2: #a8d94e;
+  --cyan: #8fe3c0;
+  --orange: #FF985C;
   --ok: #43d17f;
   --warn: #f5b74a;
   --err: #ff6b6b;
@@ -30,12 +30,12 @@ a { color: var(--cyan); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 /* ---------- header ---------- */
-header { height: var(--head); display: flex; align-items: center; gap: 22px; padding: 0 18px; background: linear-gradient(180deg, #0a1530, #070e1f); border-bottom: 1px solid var(--line); position: relative; }
+header { height: var(--head); display: flex; align-items: center; gap: 22px; padding: 0 18px; background: linear-gradient(180deg, #0d221e, #0a1a17); border-bottom: 1px solid var(--line); position: relative; }
 header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, var(--orange) 0 120px, transparent 420px); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none !important; flex: none; }
 .brand img { display: block; }
 .wordmark { font: 400 17px/1 "Michroma", "Inter", sans-serif; letter-spacing: .02em; color: var(--text); white-space: nowrap; }
-.wordmark b { font-weight: 400; color: var(--cyan); }
+.wordmark b { font-weight: 400; color: var(--accent); }
 .stepper { display: flex; gap: 4px; list-style: none; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(11, 22, 48, .6); }
 .stepper li { display: flex; align-items: center; border-radius: 999px; color: var(--muted); }
 .stepper li button { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 13.5px; white-space: nowrap; }

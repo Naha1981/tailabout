@@ -1030,7 +1030,10 @@ function openWorld(){
   if(!st.ownerHero){toast('Create your characters first');go('s-create');return}
   $('worldtitle').textContent=(st.ownerName||'You')+' & '+(st.petName||'your pet')+"'s world";
   const f=$('worldframe');
-  if(!f.src)f.src='/world/?owner='+encodeURIComponent(st.ownerName||'')+'&pet='+encodeURIComponent(st.petName||'');
+  if(!f.src){
+    f.src='/world/?owner='+encodeURIComponent(st.ownerName||'')+'&pet='+encodeURIComponent(st.petName||'');
+    f.addEventListener('load',()=>{try{f.contentWindow.postMessage({type:'ta-heroes',ownerName:st.ownerName||'',petName:st.petName||'',ownerHero:st.ownerHero||'',petHero:st.petHero||''},location.origin)}catch(e){}});
+  }
   $('worldwrap').classList.add('on');
   if(!st.stamps.includes('world')){addStamp('world');xp(50);toast('+50 XP · World Explorer stamp')}
 }

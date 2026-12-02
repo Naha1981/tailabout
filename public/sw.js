@@ -1,4 +1,4 @@
-const CACHE = 'tailabout-v23';
+const CACHE = 'tailabout-v24';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -24,5 +24,5 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
     if (r.ok) { const cl = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cl)); }
     return r;
-  }).catch(() => caches.match('/')));
+  }).catch(() => caches.match('/'))));
 });

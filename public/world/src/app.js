@@ -1,4 +1,4 @@
-// OpenGeoWorld (Urban Geo Analytics): 1. pick a location, 2. build the 3D map from open data, 3. fly / walk in it.
+// Tailabout world: 1. pick your spot, 2. build it in 3D from open data, 3. explore it together.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -416,7 +416,7 @@ async function build() {
     natureRes.tiles ? `Water & vegetation: ${VECTOR_TILES_ATTRIBUTION}` : natureRes.note.includes('OSM') && 'Trees & parks: © OpenStreetMap contributors (ODbL)',
   ];
   group.userData = {
-    generator: `OpenGeoWorld ${VERSION} (Urban Geo Analytics, https://urbangeoanalytics.com)`,
+    generator: `Tailabout world ${VERSION} (open-source 3D engine)`,
     origin: { lat, lon },
     // where the model sits: the frame, and the ground altitude at the origin (model y = 0)
     origin_alt_m: h0 == null ? null : Math.round(h0 * 100) / 100,
