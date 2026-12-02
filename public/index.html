@@ -1289,7 +1289,33 @@ function tree(ctx,x,y,s,color){ctx.fillStyle=color;for(let i=0;i<3;i++){const w=
 function duoCircles(ctx,cx,cy,r,gap){gap=r*0.82;cover(ctx,IMG.ownerHero,cx-r-gap,cy-r,r*2,r*2,r*1.1);cover(ctx,IMG.petHero,cx-r+gap,cy-r*0.86,r*2,r*2,r*1.1);
   ctx.lineWidth=r*.14;ctx.strokeStyle=CREAM;rr(ctx,cx-r-gap,cy-r,r*2,r*2,r*1.1);ctx.stroke();rr(ctx,cx-r+gap,cy-r*0.86,r*2,r*2,r*1.1);ctx.stroke()}
 function names(){return{o:st.ownerName||'You',p:st.petName||'Buddy'}}
+/* lock screen wallpapers (phone-sized 1170x2532) */
+function lockBase(ctx,w,h,festive){
+  const{o,p}=names();
+  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0e3a2f');g.addColorStop(.55,festive?'#1f5c44':'#145040');g.addColorStop(1,'#0a2a21');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  if(festive)snow(ctx,w,h,150,'rgba(255,255,255,.75)');
+  const rg=ctx.createRadialGradient(w/2,h*0.52,80,w/2,h*0.52,640);rg.addColorStop(0,'rgba(200,243,107,.30)');rg.addColorStop(1,'rgba(200,243,107,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,w,h);
+  ctx.textAlign='center';
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now=new Date();
+  ctx.fillStyle='rgba(245,241,232,.85)';ctx.font='600 46px Inter, sans-serif';
+  ctx.fillText(days[now.getDay()]+', '+now.getDate()+' '+months[now.getMonth()],w/2,340);
+  ctx.fillStyle='#f7f1e3';ctx.font='800 300px Sora, sans-serif';
+  ctx.fillText(('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2),w/2,620);
+  cover(ctx,IMG.petHero,w/2-330,h*0.52-330,660,660,330);
+  ctx.strokeStyle=LIME;ctx.lineWidth=12;ctx.beginPath();ctx.arc(w/2,h*0.52,336,0,7);ctx.stroke();
+  ctx.fillStyle='#f7f1e3';ctx.font='800 96px Sora, sans-serif';
+  ctx.fillText(p,w/2,h*0.52+520);
+  ctx.fillStyle=LIME;ctx.font='700 50px Inter, sans-serif';
+  ctx.fillText('Adventure buddies with '+o+' · Bond level '+level(),w/2,h*0.52+606);
+  if(festive){ctx.fillStyle=TANG;ctx.font='700 58px Sora, sans-serif';ctx.fillText('Merry Christmas',w/2,h*0.52+700);
+    pawAt(ctx,w/2-430,h*0.52+560,46,TANG,.3);pawAt(ctx,w/2+430,h*0.52+560,46,TANG,-.3)}
+  ctx.fillStyle='rgba(245,241,232,.45)';ctx.font='600 34px Inter, sans-serif';
+  ctx.fillText('tailabout',w/2,h-90);
+}
 const TEMPLATES=[
+ {id:'lockscreen',name:'Pet Lock Screen',size:'Phone wallpaper',w:1170,h:2532,draw(ctx,w,h){lockBase(ctx,w,h,false)}},
+ {id:'lockfestive',name:'Festive Lock Screen',size:'Phone wallpaper',w:1170,h:2532,draw(ctx,w,h){lockBase(ctx,w,h,true)}},
  {id:'card',name:'Christmas Card',size:'A5 landscape',w:1748,h:1240,draw(ctx,w,h){
    ctx.fillStyle=CREAM;ctx.fillRect(0,0,w,h);
    ctx.fillStyle=FOREST;rr(ctx,40,40,w-80,h-80,46);ctx.fill();
@@ -1798,7 +1824,7 @@ async function renderStudio(){
   $('advbtn-sub').textContent=dn?dn+' of 25 days unwrapped':'A gift to unwrap every day until Christmas';
   const g=$('tplgrid');g.innerHTML='';
   if(!st.ownerHero){g.innerHTML='<div class="card" style="text-align:center"><p class="lede" style="font-size:15px">Create your characters first — then every design here becomes yours.</p><button class="btn lime" onclick="go(\'s-create\')">Create our characters</button></div>';return}
-  $('studio-lede').textContent='Six designs featuring '+(st.ownerName||'you')+' & '+(st.petName||'your pet')+'. Preview free — unlock the pack for high-resolution, watermark-free files.';
+  $('studio-lede').textContent=TEMPLATES.length+' designs featuring '+(st.ownerName||'you')+' & '+(st.petName||'your pet')+'. Preview free - unlock the pack for high-resolution, watermark-free files.';
   await loadImgs();
   TEMPLATES.forEach(t=>{
     const b=document.createElement('button');b.className='tpl';
@@ -2011,7 +2037,7 @@ async function redeemSong(){
 }
 
 /* ---------- checkout ---------- */
-const PACK=['Christmas Card (A5)','Hero Poster (A4)','Paw Passport card','Trading Card','Phone Wallpaper','Story Image for socials'];
+const PACK=['Christmas Card (A5)','Hero Poster (A4)','Paw Passport card','Trading Card','Phone Wallpaper','Pet Lock Screens (2 designs)','Story Image for socials'];
 $('packlist').innerHTML=PACK.map(x=>'<li><i class="ph-bold ph-check-circle" style="color:#3fae6a;font-size:18px"></i>'+x+'</li>').join('');
 function openCheckout(){
   $('co-list').innerHTML=PACK.map(x=>'<div class="orderline"><span>'+x+'</span><span>hi-res</span></div>').join('');
