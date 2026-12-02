@@ -387,6 +387,8 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
       <div><label class="fld">Breed / type (optional)</label>
         <input class="txt" id="f-breed" aria-label="Breed or type, optional" maxlength="30" placeholder="e.g. Labrador"></div>
     </div>
+    <label class="fld">Pet's birthday (optional)</label>
+    <input class="txt" id="f-bday" type="date" aria-label="Pet's birthday, optional">
     <label class="consent"><input type="checkbox" id="f-consent" aria-label="Consent to one-time photo use"><span>I agree that these two photos are used once, right now, to create my characters and artwork. The photos are not stored, not shared and not used for anything else.</span></label>
     <button class="btn lime" id="createbtn" onclick="createHeroes()">Create our heroes</button>
     <p class="tips" style="text-align:center">You can delete your characters and everything on this device at any time in Privacy.</p>
@@ -433,6 +435,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
   <section class="screen" id="s-studio">
     <h2>Keepsake studio</h2>
     <p class="lede" style="font-size:15px" id="studio-lede">Six designs, made from your two characters. Preview free — unlock the pack for high-resolution, watermark-free files.</p>
+    <div class="card" id="bdaycard" style="display:none;cursor:pointer" onclick="bdayGo()"></div>
     <div class="tplgrid" id="tplgrid"></div>
     <h3 style="margin-top:26px">Videos for <span id="vid-pet">your pet</span></h3>
     <p class="tips">A short animated video starring your two heroes. Watch a sample free - keep the full video with the pack.</p>
@@ -997,7 +1000,7 @@ async function createHeroes(){
   if(!photos.owner||!photos.pet){toast('Add both photos first');return}
   const ownerName=$('f-owner').value.trim()||'Explorer', petName=$('f-pet').value.trim()||'Buddy';
   if(!$('f-consent').checked){toast('Please tick the photo consent box');return}
-  st.ownerName=ownerName;st.petName=petName;st.species=$('f-species').value;st.breed=$('f-breed').value.trim();
+  st.ownerName=ownerName;st.petName=petName;st.species=$('f-species').value;st.breed=$('f-breed').value.trim();st.petBday=$('f-bday').value||'';
   $('gen').classList.add('on');
   try{
     const r=await fetch('/api/heroes',{method:'POST',headers:{'content-type':'application/json'},
@@ -1196,6 +1199,25 @@ const VIDEO_TPLS=[
  {id:'christmas',name:'Christmas video',sub:'Snow, lights and your heroes in a Christmas scene',icon:'ph-snowflake',dur:8},
  {id:'birthday',name:'Birthday video',sub:'Balloons, cake and their name in lights',icon:'ph-cake',dur:8}
 ];
+function bdayInfo(){
+  if(!st.petBday)return null;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(st.petBday);if(!m)return null;
+  const now=new Date(),mo=+m[2]-1,day=+m[3];
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let next=new Date(now.getFullYear(),mo,day);
+  if(next<today)next=new Date(now.getFullYear()+1,mo,day);
+  const days=Math.round((next-today)/86400000);
+  return {days,turning:next.getFullYear()-(+m[1])};
+}
+function paintBday(){
+  const c=$('bdaycard');if(!c)return;
+  const i=bdayInfo();
+  if(!i||i.turning<0||i.turning>60){c.style.display='none';return}
+  const nm=st.petName||'your pet';
+  c.style.display='block';
+  c.innerHTML='<div style="display:flex;gap:12px;align-items:center"><i class="ph ph-cake" style="font-size:30px;color:#FF985C"></i><div style="flex:1"><b style="font:800 15px Sora">'+(i.days===0?nm+' turns '+i.turning+' today!':nm+' turns '+i.turning+' in '+i.days+' day'+(i.days===1?'':'s'))+'</b><p class="tips" style="margin:2px 0 0">Tap to make their birthday video</p></div><i class="ph ph-arrow-right" style="font-size:20px;color:var(--ink2)"></i></div>';
+}
+function bdayGo(){makeVideo(VIDEO_TPLS.find(t=>t.id==='birthday'),!!st.unlocked)}
 function renderVidlist(){
   const g=$('vidlist');if(!g)return;g.innerHTML='';
   $('vid-pet').textContent=st.petName||'your pet';
@@ -1276,7 +1298,8 @@ function drawVideoFrame(ctx,W,H,tpl,t,T){
   ctx.fillStyle='#f5f1e8';ctx.font='800 '+Math.round(W*0.058)+'px Sora, sans-serif';
   ctx.fillText(tpl.id==='christmas'?'Merry Christmas':'Happy Birthday',W/2,H*0.10);
   ctx.fillStyle='#c8f36b';ctx.font='800 '+Math.round(W*0.066)+'px Sora, sans-serif';
-  ctx.fillText((st.ownerName||'You')+' & '+(st.petName||'your pet')+'!',W/2,H*0.175);
+  const _bi=tpl.id==='birthday'?bdayInfo():null;
+  ctx.fillText(_bi?(st.petName||'Your pet')+' turns '+_bi.turning+'!':(st.ownerName||'You')+' & '+(st.petName||'your pet')+'!',W/2,H*0.175);
   ctx.globalAlpha=1;
   if(P>0.82){ctx.globalAlpha=(P-0.82)/0.18;ctx.fillStyle='rgba(245,241,232,.85)';ctx.font='600 '+Math.round(W*0.028)+'px Inter, sans-serif';ctx.fillText('Made with Tailabout',W/2,H*0.965);ctx.globalAlpha=1}
 }
@@ -1321,6 +1344,7 @@ async function renderStudio(){
     b.appendChild(ti);b.onclick=()=>openPreview(t);g.appendChild(b);
   });
   $('unlockcta').style.display=st.unlocked?'none':'flex';
+  paintBday();
   renderVidlist();
   renderSonglist();
 }
