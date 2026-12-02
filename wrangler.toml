@@ -1,0 +1,15 @@
+name = "pawquest"
+main = "worker.js"
+compatibility_date = "2025-10-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "WALL"
+database_name = "nahalabs-content-api"
+database_id = "D1_DATABASE_ID"  # fill in from your Cloudflare account
