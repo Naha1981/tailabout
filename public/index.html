@@ -443,6 +443,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <h3 style="margin-top:26px">A letter from <span id="letter-pet">your pet</span></h3>
     <p class="tips">Your pet writes to Santa, in their own words. Read it free - keep the illustrated card with the pack.</p>
     <button class="songcard" onclick="makeLetter()"><span class="si"><i class="ph ph-envelope-open"></i></span><span style="flex:1"><b>Letter to Santa</b><span class="sub">Written by your pet, about you</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
+    <button class="songcard" style="margin-top:10px" onclick="openStory()"><span class="si"><i class="ph ph-book-open"></i></span><span style="flex:1"><b>Adventure story</b><span class="sub">A bedtime story starring you two - read free, keep the storybook card with the pack</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
     <h3 style="margin-top:26px">Songs for <span id="song-pet">your pet</span></h3>
     <p class="tips">An instrumental song composed for your pet — pick a mood, hear a preview free, keep the full song with the Song Pack.</p>
     <div id="songlist"></div>
@@ -746,7 +747,7 @@ const TRAITS={dog:['loyal','goofy','brave','snack-loving','bouncy','curious','ge
 function petMemory(){
   const sp=String(st.species||'dog').toLowerCase();const h=hashN((st.petName||'pet')+'|'+sp);
   const t=TRAITS[sp]||TRAITS.other;
-  const traits=[...new Set([t[h%t.length],t[(h>>3)%t.length],t[(h>>6)%t.length]])].slice(0,3);
+  const traits=[...new Set([t[h%t.length],t[(h>>>3)%t.length],t[(h>>>6)%t.length]])].filter(Boolean).slice(0,3);
   return {name:st.petName||'your pet',species:sp,breed:st.breed||'',owner:st.ownerName||'their favourite human',traits};
 }
 function petMemoryText(){const m=petMemory();return m.name+' is a '+m.traits.join(', ')+' '+(m.breed?m.breed+' ':'')+m.species+'. Favourite human: '+m.owner+'.'}
@@ -931,7 +932,8 @@ async function makeStory(){
   dl.innerHTML=st.unlocked?'<i class="ph ph-download-simple"></i>Download the storybook card':'<i class="ph ph-lock-key"></i>Unlock the storybook card · R149';
   dl.onclick=()=>{if(!st.unlocked){closeM('m-story');openCheckout();return}downloadStoryCard()};
 }
-function downloadStoryCard(){
+function storyCanvas(){
+  if(!STORY)return null;
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#241d4d');g.addColorStop(.6,'#7c5ba7');g.addColorStop(1,'#f2a56b');x.fillStyle=g;x.fillRect(0,0,W,H);
   for(let i=0;i<80;i++){x.fillStyle='rgba(255,255,255,'+(0.15+0.5*((i*37)%10)/10)+')';x.beginPath();x.arc((i*173)%W,(i*97)%(H*.7),1.5+(i%3),0,7);x.fill()}
@@ -943,7 +945,11 @@ function downloadStoryCard(){
   for(const para of paras){const words=para.split(' ');let line='';for(const wd of words){const test=line?line+' '+wd:wd;if(x.measureText(test).width>maxW){x.fillText(line,120,y);y+=52;line=wd}else line=test}if(line){x.fillText(line,120,y);y+=52}y+=22}
   x.textAlign='center';x.fillStyle='rgba(36,29,77,.75)';x.font='700 28px Sora, sans-serif';x.fillText((st.ownerName||'')+' & '+(st.petName||''),W/2,H-90);
   if(!st.unlocked)watermark(x,W,H);
-  if(!validateArt(c)){toast('That card did not render - try again');return}
+  return c;
+}
+function downloadStoryCard(){
+  const c=storyCanvas();
+  if(!c||!validateArt(c)){toast('That card did not render - try again');return}
   const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='tailabout-story-'+(st.petName||'pet')+'.png';a.click();
 }
 
@@ -1340,12 +1346,14 @@ async function makePrintPack(){
   toast('Building your print pack…');
   try{
     const {jsPDF}=window.jspdf;let doc=null;
-    for(const t of TEMPLATES){
-      const c=renderTpl(t,1,false);
-      const o=t.w>t.h?'l':'p';
-      if(!doc)doc=new jsPDF({orientation:o,unit:'px',format:[t.w,t.h],hotfixes:['px_scaling']});
-      else doc.addPage([t.w,t.h],o);
-      doc.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,t.w,t.h);
+    const addPage=(c,w,h)=>{const o=w>h?'l':'p';
+      if(!doc)doc=new jsPDF({orientation:o,unit:'px',format:[w,h],hotfixes:['px_scaling']});
+      else doc.addPage([w,h],o);
+      doc.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,w,h);};
+    for(const t of TEMPLATES){const c=renderTpl(t,1,false);addPage(c,t.w,t.h)}
+    if(STORY||st.dreamWish){
+      if(!STORY)STORY=templateStory();
+      const sc=storyCanvas();if(sc)addPage(sc,sc.width,sc.height);
     }
     doc.save('tailabout-print-pack-'+(st.petName||'pet')+'.pdf');
   }catch(e){toast('PDF failed - try again');console.warn(e)}
