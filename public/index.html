@@ -451,6 +451,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Christmas Duo Pack</h3><span class="price" style="font:800 24px Sora">R149</span></div>
       <p class="tips">All six designs in high resolution, no watermark. Yours to share and print, forever.</p>
       <button class="btn forest" id="unlockcta" onclick="openCheckout()">Unlock the pack · R149</button>
+      <button class="btn lime" id="printpack" style="display:none;margin-top:8px" onclick="makePrintPack()">Download print pack (PDF)</button>
     </div>
   </section>
 
@@ -638,6 +639,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
 
 <div class="toast" id="toast"></div>
 
+<script src="/vendor/jspdf.umd.min.js"></script>
 <script>
 "use strict";
 // Vaul-style drag-to-dismiss on bottom sheets
@@ -1332,6 +1334,22 @@ async function makeVideo(tpl,full){
   };
   dl.innerHTML=st.unlocked?'<i class="ph ph-download-simple"></i>Download video':'<i class="ph ph-lock-key"></i>Unlock to download · R149';
 }
+async function makePrintPack(){
+  if(!st.unlocked){openCheckout();return}
+  if(!IMG.ownerHero)await loadImgs();
+  toast('Building your print pack…');
+  try{
+    const {jsPDF}=window.jspdf;let doc=null;
+    for(const t of TEMPLATES){
+      const c=renderTpl(t,1,false);
+      const o=t.w>t.h?'l':'p';
+      if(!doc)doc=new jsPDF({orientation:o,unit:'px',format:[t.w,t.h],hotfixes:['px_scaling']});
+      else doc.addPage([t.w,t.h],o);
+      doc.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,t.w,t.h);
+    }
+    doc.save('tailabout-print-pack-'+(st.petName||'pet')+'.pdf');
+  }catch(e){toast('PDF failed - try again');console.warn(e)}
+}
 async function renderStudio(){
   const g=$('tplgrid');g.innerHTML='';
   if(!st.ownerHero){g.innerHTML='<div class="card" style="text-align:center"><p class="lede" style="font-size:15px">Create your characters first — then every design here becomes yours.</p><button class="btn lime" onclick="go(\'s-create\')">Create our characters</button></div>';return}
@@ -1344,6 +1362,7 @@ async function renderStudio(){
     b.appendChild(ti);b.onclick=()=>openPreview(t);g.appendChild(b);
   });
   $('unlockcta').style.display=st.unlocked?'none':'flex';
+  $('printpack').style.display=st.unlocked?'flex':'none';
   paintBday();
   renderVidlist();
   renderSonglist();
