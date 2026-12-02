@@ -1701,10 +1701,11 @@ function deleteAll(){if(!confirm('Delete your characters, artwork and progress f
   const qp=new URLSearchParams(location.search);
   const PACKQ=qp.get('pack');
   if(PACKQ){history.replaceState(0,'','/');if(st.ownerHero)setTimeout(()=>go('s-studio'),80);if(PACKQ==='song')setTimeout(()=>{const el=$('songlist');el&&el.scrollIntoView({behavior:'smooth',block:'center'})},750);}
-  if(location.pathname==='/admin'){go('s-admin');history.replaceState(0,'','/admin')}
+  const isAdmin=location.pathname==='/admin'||location.hash==='#admin';
+  if(isAdmin){go('s-admin');history.replaceState(0,'','/#admin')}
   if(qp.get('paid'))setTimeout(()=>{toast('Welcome back — enter your unlock code');openCheckout()},600);
   if(st.ownerHero){paintReveal()}
-  go(homeScreen());
+  if(!isAdmin)go(homeScreen());
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 })();
 let deferredInstall=null;

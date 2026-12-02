@@ -139,6 +139,9 @@ export default {
       if (limited(request, 'heroes', 8)) return json({ error: 'throttled' }, 429);
       return heroes(request, env);
     }
+    if (url.pathname === '/admin' && env.ASSETS) {
+      return env.ASSETS.fetch(new Request(new URL('/index.html', url), request));
+    }
     return json({ error: 'not found' }, 404);
   }
 };
