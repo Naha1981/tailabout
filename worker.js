@@ -1,4 +1,18 @@
 // Tailabout worker — API only; static PWA + OpenGeoWorld world served from assets.
+async function hmacB64(secret, msg) {
+  let key;
+  try { key = Uint8Array.from(atob(secret), c => c.charCodeAt(0)); } catch { key = new TextEncoder().encode(secret); }
+  const ck = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', ck, new TextEncoder().encode(msg));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)));
+}
+async function setting(env, k) {
+  if (!env.WALL) return '';
+  try {
+    const row = await env.WALL.prepare('SELECT v FROM tailabout_settings WHERE k = ?').bind(k).first();
+    return row ? String(row.v || '') : '';
+  } catch { return ''; }
+}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -11,6 +25,91 @@ export default {
         price: 'R149',
         currency: 'ZAR'
       });
+    }
+    // Checkout: create a Yoco hosted checkout for a pack, return its redirect URL.
+    if (url.pathname === '/api/checkout' && request.method === 'POST') {
+      if (!env.SALES_LIVE) return json({ ok: false, error: 'sales_off' }, 403);
+      if (tooBig(request, 4096)) return json({ ok: false }, 413);
+      if (limited(request, 'checkout', 20)) return json({ ok: false, throttled: true }, 429);
+      let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
+      const pack = body.pack === 'song' ? 'song' : 'duo';
+      const yk = await setting(env, 'yoco_secret_key');
+      if (!yk) return json({ ok: false, error: 'no_key' });
+      const origin = url.origin;
+      const yres = await fetch('https://payments.yoco.com/api/checkouts', {
+        method: 'POST',
+        headers: { 'authorization': 'Bearer ' + yk, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          amount: pack === 'song' ? 24900 : 14900,
+          currency: 'ZAR',
+          successUrl: origin + '/?paid=' + pack,
+          cancelUrl: origin + '/?pack=' + pack,
+          failureUrl: origin + '/?pack=' + pack,
+          metadata: { pack }
+        })
+      });
+      if (!yres.ok) return json({ ok: false, error: 'yoco_' + yres.status }, 502);
+      const yd = await yres.json();
+      if (!yd.redirectUrl || !yd.id) return json({ ok: false, error: 'yoco_shape' }, 502);
+      const orderId = crypto.randomUUID();
+      await env.WALL.prepare('INSERT INTO tailabout_orders (order_id, checkout_id, pack, code, created_ts, paid_ts) VALUES (?,?,?,?,?,0)')
+        .bind(orderId, yd.id, pack, '', Date.now()).run();
+      return json({ ok: true, redirectUrl: yd.redirectUrl, orderId });
+    }
+    // Order status for the return screen; reveals the code only once paid.
+    if (url.pathname === '/api/order' && request.method === 'GET') {
+      const orderId = url.searchParams.get('id') || '';
+      if (!orderId) return json({ ok: false }, 400);
+      const row = await env.WALL.prepare('SELECT pack, code, paid_ts FROM tailabout_orders WHERE order_id = ?').bind(orderId).first();
+      if (!row) return json({ ok: false }, 404);
+      return json(row.code ? { ok: true, paid: true, pack: row.pack, code: row.code } : { ok: true, paid: false });
+    }
+    // Yoco webhook: payment.succeeded -> issue a single-use code onto the order.
+    if (url.pathname === '/api/yoco-webhook' && request.method === 'POST') {
+      const raw = await request.text();
+      const secret = await setting(env, 'yoco_webhook_secret');
+      const sig = request.headers.get('webhook-signature') || '';
+      if (!secret || !raw || !sig) return json({ ok: false }, 401);
+      // Standard Webhooks: signature is 'v1,<base64 HMAC-SHA256 of `${id}.${ts}.${body}`>' (may list several)
+      const whId = request.headers.get('webhook-id') || '';
+      const whTs = request.headers.get('webhook-timestamp') || '';
+      let okSig = false;
+      if (whId && whTs && Math.abs(Date.now() / 1000 - Number(whTs)) < 300) {
+        const expected = await hmacB64(secret.replace(/^whsec_/, ''), whId + '.' + whTs + '.' + raw);
+        for (const part of sig.split(' ')) if (part.startsWith('v1,') && part.slice(3) === expected) okSig = true;
+      }
+      if (!okSig) return json({ ok: false }, 401);
+      let ev; try { ev = JSON.parse(raw); } catch { return json({ ok: false }, 400); }
+      if (ev && ev.type === 'payment.succeeded') {
+        const p = ev.payload || {};
+        const meta = p.metadata || {};
+        const checkoutId = meta.checkoutId || p.checkoutId || '';
+        const pack = meta.pack === 'song' ? 'song' : 'duo';
+        if (checkoutId) {
+          const order = await env.WALL.prepare('SELECT order_id, code FROM tailabout_orders WHERE checkout_id = ?').bind(checkoutId).first();
+          if (order && !order.code) {
+            const c = genCode();
+            await env.WALL.prepare('INSERT INTO tailabout_codes (code, pack, used, created_ts) VALUES (?,?,0,?)').bind(await sha256(pack + ':' + c), pack, Date.now()).run();
+            await env.WALL.prepare('UPDATE tailabout_orders SET code = ?, paid_ts = ? WHERE order_id = ?').bind(c, Date.now(), order.order_id).run();
+          }
+        }
+      }
+      return json({ ok: true });
+    }
+    // Admin: store Yoco keys server-side without exposing them in chat. Values are POSTed from the admin page via vault fill.
+    if (url.pathname === '/api/admin/settings' && request.method === 'POST') {
+      if (!env.ADMIN_KEY || request.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ ok: false }, 401);
+      let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
+      const allowed = { yoco_secret_key: 200, yoco_webhook_secret: 200 };
+      let saved = 0;
+      for (const k of Object.keys(allowed)) {
+        const v = typeof body[k] === 'string' ? body[k].trim() : '';
+        if (v && v.length <= allowed[k]) {
+          await env.WALL.prepare('INSERT INTO tailabout_settings (k, v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, v).run();
+          saved++;
+        }
+      }
+      return json({ ok: true, saved });
     }
     if (url.pathname === '/api/unlock' && request.method === 'POST') {
       if (tooBig(request, 4096)) return json({ ok: false }, 413);

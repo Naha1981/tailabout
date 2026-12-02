@@ -458,6 +458,15 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
       <button class="btn forest" id="unlockcta" onclick="openCheckout()">Unlock the pack · R149</button>
       <button class="btn lime" id="printpack" style="display:none;margin-top:8px" onclick="makePrintPack()">Download print pack (PDF)</button>
     </div>
+    <div class="card pack" id="ordercard" style="display:none;margin-top:10px">
+      <h3 style="margin:0 0 6px">Confirming your payment</h3>
+      <p class="tips" id="ordersub">Hold on - we are confirming with Yoco. Your code appears here within a minute.</p>
+      <div id="ordercode" style="display:none">
+        <div class="codebox" id="ordercodeval" style="font:800 22px Sora;letter-spacing:2px;text-align:center;padding:14px;border-radius:16px;background:var(--mint,#e6f9d9);margin:8px 0"></div>
+        <button class="btn forest" id="orderapply">Tap to apply your code</button>
+        <p class="tips" style="margin-top:8px">Screenshot this code - it works once, on any device.</p>
+      </div>
+    </div>
   </section>
 
   <!-- PASSPORT / PLAY -->
@@ -516,6 +525,14 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <button class="btn lime" style="margin-top:14px" onclick="admGen()">Generate codes</button>
     <p class="tips" id="adm-status" style="text-align:center;margin-top:10px"></p>
     <div class="card" id="adm-list" style="display:none;margin-top:10px"></div>
+    <h3 style="margin-top:26px">Yoco automatic fulfilment</h3>
+    <p class="tips">Store the Yoco keys so paid orders get their code automatically. Paste each key from the password manager into its box, then save. Keys are kept on the server and never shown.</p>
+    <label class="fld">Yoco secret key (sk_live_… or sk_test_…)</label>
+    <input class="txt" id="adm-yoco-key" type="password" placeholder="Yoco secret key" autocomplete="off">
+    <label class="fld" style="margin-top:10px">Yoco webhook signing secret (whsec_…)</label>
+    <input class="txt" id="adm-yoco-wh" type="password" placeholder="Webhook signing secret" autocomplete="off">
+    <button class="btn lime" style="margin-top:12px" onclick="admSaveYoco()">Save Yoco keys</button>
+    <p class="tips" id="adm-yoco-status" style="text-align:center;margin-top:8px"></p>
     <h3 style="margin-top:26px">Marketing</h3>
     <p class="tips">A 10 second vertical clip for WhatsApp status and reels. Made on this device from the sample characters.</p>
     <button class="btn forest" style="margin-top:6px" onclick="makePromo()">Build 10s promo clip</button>
@@ -1047,6 +1064,21 @@ async function admGen(){
     el.innerHTML='<b style="font:700 13px Inter">Send one code to one customer. Each works once.</b><div style="margin-top:8px;display:grid;gap:6px">'+d.codes.map(c=>'<code style="font:700 15px/1.4 ui-monospace,monospace;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;text-align:center;letter-spacing:1px">'+c+'</code>').join('')+'</div>';
     $('adm-status').textContent=d.codes.length+' fresh '+(pack==='song'?'Song Pack':'Duo Pack')+' code'+(d.codes.length>1?'s':'')+' - copy them now, they are shown once.';
   }catch(e){$('adm-status').textContent='Could not generate - try again'}
+}
+async function admSaveYoco(){
+  const key=$('adm-key').value.trim();if(!key){toast('Enter the admin key');return}
+  const body={};
+  const yk=$('adm-yoco-key').value.trim(),wh=$('adm-yoco-wh').value.trim();
+  if(yk)body.yoco_secret_key=yk;if(wh)body.yoco_webhook_secret=wh;
+  if(!yk&&!wh){toast('Paste a key first');return}
+  $('adm-yoco-status').textContent='Saving…';
+  try{
+    const r=await fetch('/api/admin/settings',{method:'POST',headers:{'content-type':'application/json','X-Admin-Key':key},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!d.ok){$('adm-yoco-status').textContent=r.status===401?'Wrong admin key':'Could not save - try again';return}
+    $('adm-yoco-key').value='';$('adm-yoco-wh').value='';
+    $('adm-yoco-status').textContent='Saved '+d.saved+' key'+(d.saved>1?'s':'')+'.';
+  }catch(e){$('adm-yoco-status').textContent='Could not save - try again'}
 }
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);
   document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.remove('on'));
@@ -1644,12 +1676,44 @@ $('packlist').innerHTML=PACK.map(x=>'<li><i class="ph-bold ph-check-circle" styl
 function openCheckout(){
   $('co-list').innerHTML=PACK.map(x=>'<div class="orderline"><span>'+x+'</span><span>hi-res</span></div>').join('');
   const b=$('paybtn');
-  if(CFG.yoco){b.disabled=false;b.textContent='Pay with Yoco · R149';b.onclick=()=>{window.open(CFG.yoco,'_blank','noopener')};$('paysub').textContent='You will pay on Yoco\u2019s secure page, then return here with your unlock code.'}
+  if(CFG.yoco){b.disabled=false;b.textContent='Pay with Yoco · R149';b.onclick=()=>startCheckout('duo',b);$('paysub').textContent='You will pay on Yoco\u2019s secure page, then come straight back - your unlock code appears here within a minute.'}
   else{b.disabled=true;b.textContent='Payment opens when sales go live · R149';b.onclick=null;$('paysub').textContent='The Yoco payment link is being finalised. Check back shortly, or message the person who sent you here.'}
   const sb=$('songpaybtn');
-  if(sb){if(CFG.yocoSong){sb.disabled=false;sb.textContent='Pay with Yoco · R249';sb.onclick=()=>{window.open(CFG.yocoSong,'_blank','noopener')};$('songpaysub').textContent='You will pay on Yoco\u2019s secure page, then return here with your unlock code.'}
+  if(sb){if(CFG.yocoSong){sb.disabled=false;sb.textContent='Pay with Yoco · R249';sb.onclick=()=>startCheckout('song',sb);$('songpaysub').textContent='You will pay on Yoco\u2019s secure page, then come straight back - your unlock code appears here within a minute.'}
   else{sb.disabled=true;sb.textContent='Payment opens when sales go live · R249';sb.onclick=null;$('songpaysub').textContent='The Yoco payment link is being finalised. Check back shortly, or message the person who sent you here.'}}
   openM('m-checkout');
+}
+async function startCheckout(pack,btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='One moment\u2026';
+  try{
+    const r=await fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pack})});
+    const d=await r.json();
+    if(d.ok&&d.redirectUrl){location.href=d.redirectUrl;return}
+  }catch(e){}
+  const fb=pack==='song'?CFG.yocoSong:CFG.yoco;
+  if(fb){location.href=fb;return}
+  btn.disabled=false;btn.textContent=old;toast('Payment is not available yet - try again shortly');
+}
+let orderTimer=null;
+function startOrderWatch(orderId){
+  const card=$('ordercard');if(!card)return;
+  card.style.display='block';card.scrollIntoView({behavior:'smooth',block:'center'});
+  let tries=0;clearInterval(orderTimer);
+  orderTimer=setInterval(async()=>{
+    tries++;
+    try{
+      const r=await fetch('/api/order?id='+encodeURIComponent(orderId));const d=await r.json();
+      if(d.ok&&d.paid&&d.code){
+        clearInterval(orderTimer);
+        $('ordersub').textContent='Payment confirmed - here is your unlock code:';
+        $('ordercodeval').textContent=d.code;$('ordercode').style.display='block';
+        $('orderapply').onclick=()=>{$('f-code').value=d.code;redeem()};
+      }else if(tries>40){
+        clearInterval(orderTimer);
+        $('ordersub').textContent='Still waiting for Yoco. If you paid, your code will also arrive by the shop - keep this page open or come back shortly.';
+      }
+    }catch(e){if(tries>40)clearInterval(orderTimer)}
+  },3000);
 }
 async function redeem(){
   const code=$('f-code').value.trim();if(!code)return;
@@ -1703,7 +1767,8 @@ function deleteAll(){if(!confirm('Delete your characters, artwork and progress f
   if(PACKQ){history.replaceState(0,'','/');if(st.ownerHero)setTimeout(()=>go('s-studio'),80);if(PACKQ==='song')setTimeout(()=>{const el=$('songlist');el&&el.scrollIntoView({behavior:'smooth',block:'center'})},750);}
   const isAdmin=location.pathname==='/admin'||location.hash==='#admin';
   if(isAdmin){go('s-admin');history.replaceState(0,'','/#admin')}
-  if(qp.get('paid'))setTimeout(()=>{toast('Welcome back — enter your unlock code');openCheckout()},600);
+  if(qp.get('order')){const oid=qp.get('order');history.replaceState(0,'','/');setTimeout(()=>{if(st.ownerHero)go('s-studio');startOrderWatch(oid)},400);}
+  else if(qp.get('paid'))setTimeout(()=>{toast('Welcome back — enter your unlock code');openCheckout()},600);
   if(st.ownerHero){paintReveal()}
   if(!isAdmin)go(homeScreen());
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
