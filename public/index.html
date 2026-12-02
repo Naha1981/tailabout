@@ -586,6 +586,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <label class="fld" style="margin-top:10px">Yoco webhook signing secret (whsec_…)</label>
     <input class="txt" id="adm-yoco-wh" type="password" placeholder="Webhook signing secret" autocomplete="off">
     <button class="btn lime" style="margin-top:12px" onclick="admSaveYoco()">Save Yoco keys</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="admRegisterWebhook()">Register the fulfilment webhook</button>
     <p class="tips" id="adm-yoco-status" style="text-align:center;margin-top:8px"></p>
     <h3 style="margin-top:26px">Marketing</h3>
     <p class="tips">A 10 second vertical clip for WhatsApp status and reels. Made on this device from the sample characters.</p>
@@ -1180,6 +1181,16 @@ async function admSaveYoco(){
     $('adm-yoco-key').value='';$('adm-yoco-wh').value='';
     $('adm-yoco-status').textContent='Saved '+d.saved+' key'+(d.saved>1?'s':'')+'.';
   }catch(e){$('adm-yoco-status').textContent='Could not save - try again'}
+}
+async function admRegisterWebhook(){
+  const key=$('adm-key').value.trim();if(!key){toast('Enter the admin key');return}
+  $('adm-yoco-status').textContent='Registering webhook…';
+  try{
+    const r=await fetch('/api/admin/register-webhook',{method:'POST',headers:{'content-type':'application/json','X-Admin-Key':key}});
+    const d=await r.json();
+    if(!d.ok){$('adm-yoco-status').textContent=(d.error||'Could not register')+(d.detail?' · '+d.detail:'');return}
+    $('adm-yoco-status').textContent=d.secretStored?'Webhook registered and secret stored.':'Registered but no secret returned - check the dashboard.';
+  }catch(e){$('adm-yoco-status').textContent='Could not register - try again'}
 }
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);
   document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.remove('on'));

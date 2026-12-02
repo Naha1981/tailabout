@@ -96,6 +96,22 @@ export default {
       }
       return json({ ok: true });
     }
+    // Admin: register the Yoco webhook server-side with the stored secret key; stores the returned signing secret.
+    if (url.pathname === '/api/admin/register-webhook' && request.method === 'POST') {
+      if (!env.ADMIN_KEY || request.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ ok: false }, 401);
+      const yk = await setting(env, 'yoco_secret_key');
+      if (!yk) return json({ ok: false, error: 'no_key' });
+      const yres = await fetch('https://payments.yoco.com/api/webhooks', {
+        method: 'POST',
+        headers: { 'authorization': 'Bearer ' + yk, 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'tailabout-fulfilment', url: url.origin + '/api/yoco-webhook' })
+      });
+      const yd = await yres.json().catch(() => ({}));
+      if (!yres.ok) return json({ ok: false, error: 'yoco_' + yres.status, detail: String(yd.message || '').slice(0, 200) }, 502);
+      const secret = yd.secret || (yd.data && yd.data.secret) || '';
+      if (secret) await env.WALL.prepare('INSERT INTO tailabout_settings (k, v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('yoco_webhook_secret', secret).run();
+      return json({ ok: true, webhookId: yd.id || (yd.data && yd.data.id) || '', secretStored: !!secret });
+    }
     // Admin: store Yoco keys server-side without exposing them in chat. Values are POSTed from the admin page via vault fill.
     if (url.pathname === '/api/admin/settings' && request.method === 'POST') {
       if (!env.ADMIN_KEY || request.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ ok: false }, 401);
