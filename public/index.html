@@ -185,6 +185,22 @@ body.dark .badge.paid{color:var(--tang)}
 .lvlrow{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
 .lvlbar{flex:1;height:10px;border-radius:99px;background:var(--card);border:1px solid var(--line);overflow:hidden}
 .lvlbar i{display:block;height:100%;background:linear-gradient(90deg,#3fae6a,var(--lime));border-radius:99px}
+/* pet profile hero */
+.pfhero{position:relative;background:linear-gradient(160deg,#12312b,#1f5c44 60%,#2a7355);border-radius:26px;padding:18px;color:var(--cream);overflow:hidden;margin-bottom:16px;border:1px solid rgba(255,255,255,.08)}
+.pfhero .pawbg{position:absolute;right:-30px;top:-30px;opacity:.12;transform:rotate(18deg)}
+.pfrow{display:flex;gap:14px;align-items:center;position:relative}
+.pfava{width:84px;height:84px;border-radius:28px;object-fit:cover;border:3px solid rgba(200,243,107,.7);background:#0d211d;flex:0 0 84px}
+.pfava2{width:58px;height:58px;border-radius:20px;object-fit:cover;border:3px solid rgba(255,255,255,.5);background:#0d211d;margin-left:-26px;margin-top:34px;position:relative}
+.pfmeta{flex:1;min-width:0}
+.pfname{font:800 20px Sora;letter-spacing:.2px}
+.pfmood{font-size:13.5px;color:rgba(245,241,232,.85);margin-top:2px}
+.pfbond{margin-top:14px;position:relative}
+.pfbondtxt{display:flex;justify-content:space-between;font:700 11px Inter;letter-spacing:.8px;text-transform:uppercase;color:rgba(245,241,232,.75);margin-bottom:5px}
+.pfhero .lvlbar{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.18)}
+.pfactions{display:flex;gap:10px;margin-top:14px;position:relative}
+.pfactions .btn{flex:1;font-size:14px}
+.pfshare{background:rgba(200,243,107,.18);color:var(--lime);border:1px solid rgba(200,243,107,.4)}
+.pfshare:hover{background:rgba(200,243,107,.28)}
 
 
 /* ---------- fantasy hero scene ---------- */
@@ -438,6 +454,24 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
 <!-- STUDIO -->
   <section class="screen" id="s-studio">
     <h2>Keepsake studio</h2>
+    <div class="pfhero rise" id="pfhero" style="display:none">
+      <svg class="pawbg" width="130" height="130" viewBox="0 0 100 100"><g fill="#C8F36B"><ellipse cx="50" cy="66" rx="26" ry="20"/><ellipse cx="26" cy="38" rx="11" ry="14"/><ellipse cx="50" cy="28" rx="11" ry="14"/><ellipse cx="74" cy="38" rx="11" ry="14"/></g></svg>
+      <div class="pfrow">
+        <div style="display:flex;flex:0 0 auto"><img class="pfava" id="pf-pet" alt="Your pet"><img class="pfava2" id="pf-owner" alt="You"></div>
+        <div class="pfmeta">
+          <div class="pfname" id="pf-name">Your pet</div>
+          <div class="pfmood" id="pf-mood"></div>
+        </div>
+      </div>
+      <div class="pfbond">
+        <div class="pfbondtxt"><span>Bond level <span id="pf-level">1</span></span><span id="pf-xp">0 XP</span></div>
+        <div class="lvlbar"><i id="pf-bar" style="width:0%"></i></div>
+      </div>
+      <div class="pfactions">
+        <button class="btn pfshare" onclick="shareDuoCard()"><i class="ph ph-share-network"></i> Share our card</button>
+        <button class="btn pfshare" onclick="go('s-passport')"><i class="ph ph-flag"></i> Today's challenge</button>
+      </div>
+    </div>
     <p class="lede" style="font-size:15px" id="studio-lede">Six designs, made from your two characters. Preview free — unlock the pack for high-resolution, watermark-free files.</p>
     <div class="card" id="bdaycard" style="display:none;cursor:pointer" onclick="bdayGo()"></div>
     <div class="tplgrid" id="tplgrid"></div>
@@ -476,6 +510,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <div class="lvlrow"><b style="font:800 15px Sora" id="lvltxt">Level 1</b><div class="lvlbar"><i id="lvlfill" style="width:0%"></i></div><span class="tips" id="xpnum">0 XP</span></div>
     <div class="stamps" id="stampgrid"></div>
     <h3 style="margin-top:20px">Real-world missions</h3>
+    <button class="mission" id="dailych" style="border-color:var(--lime)"></button>
     <p class="tips">Short, supervised activities you do together. You confirm completion — never your pet.</p>
     <div id="missionlist"></div>
   </section>
@@ -1471,7 +1506,56 @@ async function makePrintPack(){
     doc.save('tailabout-print-pack-'+(st.petName||'pet')+'.pdf');
   }catch(e){toast('PDF failed - try again');console.warn(e)}
 }
+/* ---------- pet profile + share card ---------- */
+const PET_MOODS={dog:['is ready for an adventure','is feeling extra cuddly today','has a nose for treasure today','is bursting with zoomies energy','is your loyal shadow today'],cat:['is plotting something mischievous','is in a regal mood today','is ready for a cozy expedition','is curious about everything today','is your quiet little shadow today'],any:['is ready for an adventure','is in a playful mood today','is your loyal sidekick today']};
+const DAILY_CHALLENGES={dog:[{t:'Sniffari walk',s:'5 min · let your dog lead with their nose'},{t:'Hide & seek',s:'3 min · hide, call once, celebrate the find'},{t:'New trick taster',s:'5 min · one tiny step of a new trick'},{t:'Calm cuddle break',s:'2 min · quiet time together, no phones'}],cat:[{t:'Wand toy chase',s:'3 min · end with a catch'},{t:'Box explorer',s:'2 min · a box or bag to investigate'},{t:'Window watch',s:'5 min · bird-watching side by side'},{t:'Gentle groom',s:'2 min · soft strokes, their favourite spot'}],any:[{t:'Photo moment',s:'2 min · one new photo together'},{t:'Treat puzzle',s:'5 min · hide a treat in a safe spot'}]};
+function dailyChallenge(){const cat=(st.species||'Dog')==='Cat';const pool=(cat?DAILY_CHALLENGES.cat:DAILY_CHALLENGES.dog).concat(DAILY_CHALLENGES.any);
+  const d=new Date();const idx=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%pool.length;
+  const ch=pool[idx];ch.cat=cat;return ch}
+function renderProfile(){
+  if(!st.ownerHero||!st.petHero){$('pfhero').style.display='none';return}
+  $('pfhero').style.display='block';
+  $('pf-pet').src=st.petHero;$('pf-owner').src=st.ownerHero;
+  const cat=(st.species||'Dog')==='Cat';
+  const moods=cat?PET_MOODS.cat:PET_MOODS.dog;
+  const d=new Date();const mi=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%moods.length;
+  $('pf-name').textContent=st.petName||'Your pet';
+  $('pf-mood').textContent=(st.petName||'Your pet')+' '+moods[mi]+'.';
+  $('pf-level').textContent=level();$('pf-xp').textContent=st.xp+' XP';
+  $('pf-bar').style.width=((st.xp%250)/250*100)+'%';
+}
+async function shareDuoCard(){
+  if(!st.ownerHero){toast('Create your characters first');go('s-create');return}
+  await loadImgs();
+  const w=1080,h=1080;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  const g0=x.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#12312b');g0.addColorStop(.6,'#1f5c44');g0.addColorStop(1,'#2a7355');x.fillStyle=g0;x.fillRect(0,0,w,h);
+  snow(x,w,h,90,'rgba(255,255,255,.5)');
+  pawAt(x,150,150,44,'rgba(200,243,107,.5)',.4);pawAt(x,w-150,200,44,'rgba(255,152,92,.45)',-.3);pawAt(x,w-220,h-180,38,'rgba(200,243,107,.4)',.2);pawAt(x,180,h-150,38,'rgba(255,152,92,.35)',-.2);
+  duoCircles(x,w/2,h/2-90,230,150);
+  const{o,p}=names();
+  x.fillStyle='#F5F1E8';x.font='800 84px Sora, sans-serif';x.textAlign='center';
+  x.fillText(o+' & '+p,w/2,h-330);
+  const cat=(st.species||'Dog')==='Cat';const moods=cat?PET_MOODS.cat:PET_MOODS.dog;
+  const d=new Date();const mi=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%moods.length;
+  x.fillStyle='#C8F36B';x.font='600 40px Inter, sans-serif';
+  x.fillText(p+' '+moods[mi],w/2,h-260);
+  x.fillStyle='rgba(245,241,232,.8)';x.font='700 34px Inter, sans-serif';
+  x.fillText('Bond level '+level()+' · '+st.xp+' XP',w/2,h-200);
+  x.fillStyle='rgba(245,241,232,.55)';x.font='600 30px Inter, sans-serif';
+  x.fillText('made with tailabout',w/2,h-90);
+  c.toBlob(async b=>{
+    if(!b){toast('Could not make the card - try again');return}
+    const file=new File([b],'tailabout-duo.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:o+' & '+p});addStamp('keepsake');xp(25);return}catch(e){if(e&&e.name==='AbortError')return}
+    }
+    const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='tailabout-duo.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    addStamp('keepsake');xp(25);
+  },'image/png');
+}
 async function renderStudio(){
+  renderProfile();
   const g=$('tplgrid');g.innerHTML='';
   if(!st.ownerHero){g.innerHTML='<div class="card" style="text-align:center"><p class="lede" style="font-size:15px">Create your characters first — then every design here becomes yours.</p><button class="btn lime" onclick="go(\'s-create\')">Create our characters</button></div>';return}
   $('studio-lede').textContent='Six designs featuring '+(st.ownerName||'you')+' & '+(st.petName||'your pet')+'. Preview free — unlock the pack for high-resolution, watermark-free files.';
@@ -1731,6 +1815,14 @@ function renderPassport(){
   $('stampgrid').innerHTML=STAMPS.map(s2=>{const e=st.stamps.includes(s2[0]);
     return '<div class="stamp'+(e?' earned':'')+'"><div class="ic art">'+badgeImg(s2[0],e)+'</div>'+s2[1]+'</div>'}).join('');
   const cat=(st.species||'Dog')==='Cat';
+  const dc=dailyChallenge();
+  const dchEl=$('dailych');
+  if(dchEl){dchEl.innerHTML='<span class="mi" style="background:rgba(200,243,107,.3)"><i class="ph ph-flag" style="font-size:24px;color:var(--forest)"></i></span><span style="flex:1"><b>Today\u2019s challenge · '+dc.t+(st.dailyDone===(new Date().toDateString())?' · done':'')+'</b><span>'+dc.s+'</span></span><i class="ph ph-caret-right" style="color:var(--ink2)"></i>';
+    dchEl.onclick=()=>{$('ms-title').textContent=dc.t;$('ms-time').textContent=dc.s;
+      $('ms-steps').innerHTML='<li>Take it at your pet\u2019s pace.</li><li>Keep it short and happy - stop while it\u2019s still fun.</li><li>Mark it done when you\u2019ve shared the moment.</li>';
+      $('ms-safety').textContent='Safety: always let your pet walk away. Fresh water, no pressure.';
+      $('ms-done').onclick=()=>{if(st.dailyDone!==(new Date().toDateString())){st.dailyDone=new Date().toDateString();addStamp('daily');xp(50);S.save(st);toast('+50 XP · Daily challenge done')}closeM('m-mission');renderPassport()};
+      openM('m-mission')};}
   const M=[
     {id:'scent',art:'m-scent',t:'Scent Detective',s:cat?'For dogs — hide and seek with scent':'For dogs · 3–5 min · a favourite toy',pet:'dog',bg:'rgba(200,243,107,.3)',
      steps:['Find a favourite toy your dog knows well.','While your dog waits with someone or behind a door, hide it somewhere easy and safe.','Invite your dog to find it. Praise calmly. Make it easier if they struggle.'],
