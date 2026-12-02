@@ -45,7 +45,7 @@ export default {
         method: 'POST',
         headers: { 'authorization': 'Bearer ' + rk, 'content-type': 'application/json' },
         body: JSON.stringify({
-          from: 'Tailabout <hello@nahalabs.co.za>',
+          from: 'Tailabout <hello@tailabout.nahalabs.co.za>',
           to: [email],
           subject: code + ' is your Tailabout sign-in code',
           text: 'Your Tailabout sign-in code is ' + code + '. It works for 10 minutes. If you did not ask for it, ignore this email. - Tailabout (' + site + ')'
