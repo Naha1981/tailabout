@@ -389,7 +389,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
         <button class="btn ghost" id="installbtn" style="display:none">Install the app</button>
         <button class="btn ghost" onclick="go('s-studio')">See the keepsakes</button>
       </div>
-      <p class="trust" id="trustline">Your photos are used once to create your characters, then deleted. Never sold, never shared.</p>
+      <p class="trust" id="trustline">Your photos go to Cloudflare once, only to make your characters. We keep no copy and they are never used to train models.</p>
     </div>
     <div class="steps">
       <div class="step rise r3"><span class="sic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#155238" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7 10 4.5h4L15.5 7"/><path d="M19 3.5v3M17.5 5h3" stroke="#c98f2f"/></svg></span><div><b>1 · Upload two photos</b><span>You and your pet. Good light, faces visible.</span></div></div>
@@ -457,7 +457,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     </div>
     <label class="fld">Pet's birthday (optional)</label>
     <input class="txt" id="f-bday" type="date" aria-label="Pet's birthday, optional">
-    <label class="consent"><input type="checkbox" id="f-consent" aria-label="Consent to one-time photo use"><span>I agree that these two photos are used once, right now, to create my characters and artwork. The photos are not stored, not shared and not used for anything else.</span></label>
+    <label class="consent"><input type="checkbox" id="f-consent" aria-label="Consent to one-time photo use"><span>I agree that these two photos are sent to Cloudflare, once, for this request only, to create my characters and artwork. Tailabout keeps no copy, the photos are not used to train models, and my characters live only on this device.</span></label>
     <button class="btn lime" id="createbtn" onclick="createHeroes()">Create our heroes</button>
     <p class="tips" style="text-align:center">You can delete your characters and everything on this device at any time in Privacy.</p>
   </section>
@@ -623,7 +623,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <div class="bstrip" role="img" aria-label="Illustration"><svg viewBox="0 0 390 76" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bg3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9f2d8"/><stop offset="1" stop-color="#a8dcf0"/></linearGradient></defs><rect width="390" height="76" fill="url(#bg3)"/><path d="M0 52 Q90 30 190 44 T390 42 V76 H0 Z" fill="#3fae6a"/><path d="M0 64 Q110 46 230 58 T390 56 V76 H0 Z" fill="#2c8a50"/><g transform="translate(160,8)"><path d="M35 2l26 9v18c0 16-11 26-26 31C20 55 9 45 9 29V11Z" fill="#155238"/><path d="M35 8l20 7v14c0 13-8.5 21-20 25-11.5-4-20-12-20-25V15Z" fill="#C8F36B"/><rect x="28" y="24" width="14" height="12" rx="3" fill="#102B27"/><path d="M30 24v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#102B27" stroke-width="3.4"/><circle cx="35" cy="29" r="2" fill="#C8F36B"/></g><g transform="translate(96,22)"><path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#fff"/></g><g transform="translate(300,30) scale(.9)"><path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#fff"/></g><g transform="translate(250,50) scale(.6)"><path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#fff"/></g></svg></div>
     <div class="card" style="margin:14px 0">
       <h3>Your photos</h3>
-      <p style="font-size:14.5px;color:var(--ink2)">Your two photos are sent once, over an encrypted connection, to our AI provider (Cloudflare) to create your stylised characters, and are discarded straight after. We do not keep copies of your photos, we never sell them, and they are not used to train models. Your characters and progress live only on this device, in this browser.</p>
+      <p style="font-size:14.5px;color:var(--ink2)">Your two photos are sent once, over an encrypted connection, to Cloudflare, for that request only, to create your stylised characters. Tailabout keeps no copy of your photos and never sells them, and Cloudflare does not use them to train models. Your characters, artwork and progress live only on this device, in this browser, and you can delete everything below at any time.</p>
       <h3>Location</h3>
       <p style="font-size:14.5px;color:var(--ink2)">The 3D world builds from a place you choose on a map. Tailabout never asks for your GPS position.</p>
       <h3>Payment</h3>
@@ -2176,7 +2176,7 @@ function renderPassport(){
 }
 
 /* ---------- privacy ---------- */
-function deleteAll(){if(!confirm('Delete your characters, artwork and progress from this device? This cannot be undone.'))return;S.clear();st={xp:0,stamps:[],missions:[]};photos={owner:null,pet:null};toast('Everything on this device was deleted');go('s-welcome');paintXP()}
+function deleteAll(){if(!confirm('Delete your characters, artwork and progress from this device? This cannot be undone.'))return;S.clear();VAULT=[];localStorage.removeItem('tailabout_vault');st={xp:0,stamps:[],missions:[]};photos={owner:null,pet:null};toast('Everything on this device was deleted');go('s-welcome');paintXP()}
 
 /* ---------- auth & dashboard ---------- */
 let ME=null;
