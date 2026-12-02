@@ -2115,7 +2115,7 @@ function deleteAll(){if(!confirm('Delete your characters, artwork and progress f
   if(PACKQ){history.replaceState(0,'','/');if(st.ownerHero)setTimeout(()=>go('s-studio'),80);if(PACKQ==='song')setTimeout(()=>{const el=$('songlist');el&&el.scrollIntoView({behavior:'smooth',block:'center'})},750);}
   const isAdmin=location.pathname==='/admin'||location.hash==='#admin';
   if(isAdmin){go('s-admin');history.replaceState(0,'','/#admin')}
-  if(qp.get('order')){const oid=qp.get('order');history.replaceState(0,'','/');setTimeout(()=>{if(st.ownerHero)go('s-studio');startOrderWatch(oid)},400);}
+  if(qp.get('order')){const oid=qp.get('order');history.replaceState(0,'','/');setTimeout(()=>{if(st.ownerHero)go('s-studio');openCheckout();startOrderWatch(oid)},400);}
   else if(qp.get('paid'))setTimeout(()=>{toast('Welcome back — enter your unlock code');openCheckout()},600);
   if(st.ownerHero){paintReveal()}
   if(!isAdmin)go(homeScreen());
