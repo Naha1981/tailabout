@@ -512,6 +512,9 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <button class="btn lime" style="margin-top:14px" onclick="admGen()">Generate codes</button>
     <p class="tips" id="adm-status" style="text-align:center;margin-top:10px"></p>
     <div class="card" id="adm-list" style="display:none;margin-top:10px"></div>
+    <h3 style="margin-top:26px">Marketing</h3>
+    <p class="tips">A 10 second vertical clip for WhatsApp status and reels. Made on this device from the sample characters.</p>
+    <button class="btn forest" style="margin-top:6px" onclick="makePromo()">Build 10s promo clip</button>
     <button class="btn ghost" style="margin-top:10px" onclick="go(homeScreen())">Back to the app</button>
   </section>
 
@@ -953,6 +956,80 @@ function downloadStoryCard(){
   const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='tailabout-story-'+(st.petName||'pet')+'.png';a.click();
 }
 
+/* ---------- promo clip (admin marketing tool) ---------- */
+let PROMO_CARDS=null;
+function drawPromoFrame(x,W,H,t,T){
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e3a2f');g.addColorStop(1,'#102B27');x.fillStyle=g;x.fillRect(0,0,W,H);
+  snow(x,W,H,70,'rgba(255,255,255,.7)');
+  x.textAlign='center';
+  const fade=(a,b)=>Math.min(1,Math.max(0,(t-a)/0.45))*Math.min(1,Math.max(0,(b-t)/0.45));
+  const pop=p=>{p=Math.min(1,Math.max(0,p));return 1-Math.pow(1-p,3)};
+  // scene 1: logo
+  let a=fade(0,2.2);
+  if(a>0){x.globalAlpha=a;const k=pop(t/0.8);
+    pawAt(x,W/2,H*0.34,70*k,'#C8F36B',0);
+    x.fillStyle='#F5F1E8';x.font='800 64px Sora, sans-serif';x.fillText('Tailabout',W/2,H*0.34+170*k);
+    x.fillStyle='#C8F36B';x.font='600 30px Inter, sans-serif';x.fillText('you + your pet, the heroes of the story',W/2,H*0.34+216*k);
+    x.globalAlpha=1}
+  // scene 2: heroes
+  a=fade(2.2,4.6);
+  if(a>0){x.globalAlpha=a;const k=pop((t-2.2)/0.7);
+    x.fillStyle='#F5F1E8';x.font='800 44px Sora, sans-serif';x.fillText('Two photos',W/2,H*0.20);
+    x.fillText('become your heroes',W/2,H*0.20+56);
+    const r=150*k,cy=H*0.52;
+    const circ=(img,cx)=>{if(!img||!img.width)return;x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();x.drawImage(img,cx-r,cy-r,r*2,r*2);x.restore();x.lineWidth=10;x.strokeStyle='#F5F1E8';x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()};
+    circ(IMG.ownerHero,W/2-r*0.86);circ(IMG.petHero,W/2+r*0.86);
+    x.fillStyle='#C8F36B';x.font='700 30px Sora, sans-serif';x.fillText((st.ownerName||'You')+' & '+(st.petName||'your pet'),W/2,cy+r+64);
+    x.globalAlpha=1}
+  // scene 3: keepsakes
+  a=fade(4.6,7.0);
+  if(a>0){x.globalAlpha=a;
+    x.fillStyle='#F5F1E8';x.font='800 44px Sora, sans-serif';x.fillText('Keepsakes made',W/2,H*0.18);
+    x.fillText('from your duo',W/2,H*0.18+56);
+    if(PROMO_CARDS){const cw=300,ch=226,cy=H*0.52;
+      PROMO_CARDS.forEach((c,i)=>{const k=pop((t-4.8-i*0.25)/0.6);if(k<=0)return;
+        x.save();x.translate(W/2+(i-1)*(cw*0.72),cy+(i===1?-30:20));x.rotate((i-1)*0.13);x.globalAlpha=a*k;
+        x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=24;
+        x.drawImage(c,-cw*k/2,-ch*k/2,cw*k,ch*k);x.restore()})}
+    x.globalAlpha=1}
+  // scene 4: world
+  a=fade(7.0,8.6);
+  if(a>0){x.globalAlpha=a;const k=pop((t-7.0)/0.6);
+    x.fillStyle='#F5F1E8';x.font='800 44px Sora, sans-serif';x.fillText('And a 3D world',W/2,H*0.30);
+    x.fillText('to explore together',W/2,H*0.30+56);
+    x.strokeStyle='#C8F36B';x.lineWidth=6;x.beginPath();x.arc(W/2,H*0.55,120*k,0,7);x.stroke();
+    x.beginPath();x.ellipse(W/2,H*0.55,120*k,48*k,0,0,7);x.stroke();
+    x.beginPath();x.ellipse(W/2,H*0.55,48*k,120*k,0,0,7);x.stroke();
+    pawAt(x,W/2+150*k,H*0.55-110*k,26*k,'#FF985C',0.4);
+    x.globalAlpha=1}
+  // scene 5: price + link
+  a=fade(8.6,10.4);
+  if(a>0){x.globalAlpha=a;const k=pop((t-8.6)/0.5);
+    x.fillStyle='#C8F36B';roundRect(x,70,H*0.30,W-140,H*0.40,36);x.fill();
+    x.fillStyle='#102B27';x.font='800 46px Sora, sans-serif';x.fillText('Christmas Duo Pack',W/2,H*0.30+90*k);
+    x.font='800 84px Sora, sans-serif';x.fillText('R149',W/2,H*0.30+200*k);
+    x.font='600 30px Inter, sans-serif';x.fillText('six designs · videos · story · letter',W/2,H*0.30+260*k);
+    x.fillStyle='#F5F1E8';x.font='700 34px Sora, sans-serif';x.fillText('nahalabs.co.za/s/tailabout',W/2,H*0.82);
+    x.globalAlpha=1}
+}
+async function makePromo(){
+  ensureHeroes();await loadImgs();
+  PROMO_CARDS=TEMPLATES.slice(0,3).map(t=>renderTpl(t,Math.min(1,320/t.w),false));
+  const cv=document.createElement('canvas');const W=720,H=1280;cv.width=W;cv.height=H;
+  const x=cv.getContext('2d');
+  $('adm-status').textContent='Building the promo clip (10 seconds)…';
+  const stream=cv.captureStream(30);
+  const mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5_000_000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const done=new Promise(res=>rec.onstop=res);rec.start();
+  const t0=performance.now();
+  await new Promise(res=>{const loop=()=>{const t=(performance.now()-t0)/1000;drawPromoFrame(x,W,H,t,10);if(t<10)requestAnimationFrame(loop);else res()};loop()});
+  rec.stop();await done;
+  const url=URL.createObjectURL(new Blob(chunks,{type:mime}));
+  const a=document.createElement('a');a.href=url;a.download='tailabout-promo-10s.'+(mime.includes('mp4')?'mp4':'webm');a.click();
+  $('adm-status').textContent='Promo clip downloaded.';
+}
 /* ---------- admin: single-use codes ---------- */
 async function admGen(){
   const key=$('adm-key').value.trim();if(!key){toast('Enter the admin key');return}
