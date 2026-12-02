@@ -124,6 +124,10 @@ input.txt,select.txt{width:100%;margin-top:6px;background:var(--card);border:1px
 .gen{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--bg) 94%,transparent);display:none;place-items:center;text-align:center;padding:24px}
 .gen.on{display:grid}
 .spin{width:56px;height:56px;border-radius:50%;border:5px solid var(--line);border-top-color:#3fae6a;animation:sp 1s linear infinite;margin:0 auto 16px}
+.pawload{display:flex;gap:7px;justify-content:center;margin-bottom:14px;height:26px;align-items:flex-end}
+.pawload i{width:15px;height:19px;border-radius:50%;background:var(--lime,#C8F36B);animation:pawhop 1s infinite ease-in-out}
+.pawload i:nth-child(1){animation-delay:0s}.pawload i:nth-child(2){animation-delay:.12s}.pawload i:nth-child(3){animation-delay:.24s}.pawload i:nth-child(4){animation-delay:.36s}
+@keyframes pawhop{0%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-14px);opacity:1}}
 @keyframes sp{to{transform:rotate(360deg)}}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
 .herocard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
@@ -576,7 +580,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
 </div></div>
 
 <!-- GENERATING OVERLAY -->
-<div class="gen" id="gen"><div><div class="spin"></div><h3 id="gen-title">Creating your heroes…</h3><p class="lede" style="font-size:14px" id="gen-sub">Studying your photos, painting your characters. About 30–60 seconds.</p></div></div>
+<div class="gen" id="gen"><div><div class="pawload" role="img" aria-label="Loading"><i></i><i></i><i></i><i></i></div><h3 id="gen-title">Creating your heroes…</h3><p class="lede" style="font-size:14px" id="gen-sub">Studying your photos, painting your characters. About 30–60 seconds.</p></div></div>
 
 <!-- PREVIEW MODAL -->
 <div class="modal" id="m-preview" role="dialog" aria-modal="true" aria-label="Keepsake preview"><div class="sheet"><div class="sheet-handle"></div>
