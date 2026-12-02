@@ -26,6 +26,68 @@ export default {
         currency: 'ZAR'
       });
     }
+    // Auth: passwordless email sign-in. start -> 6-digit code via Resend; verify -> session cookie.
+    if (url.pathname === '/api/auth/start' && request.method === 'POST') {
+      if (tooBig(request, 4096)) return json({ ok: false }, 413);
+      if (limited(request, 'authstart', 30)) return json({ ok: false, throttled: true }, 429);
+      let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+      if (!/^[^@\s]{1,100}@[^@\s]{1,100}\.[^@\s]{2,}$/.test(email)) return json({ ok: false, error: 'bad_email' }, 400);
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const hash = await sha256(code + ':' + email);
+      await env.WALL.prepare('CREATE TABLE IF NOT EXISTS tailabout_auth (email TEXT PRIMARY KEY, code_hash TEXT, expires_ts INTEGER, tries INTEGER DEFAULT 0)').run();
+      await env.WALL.prepare('INSERT INTO tailabout_auth (email, code_hash, expires_ts, tries) VALUES (?,?,?,0) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash, expires_ts=excluded.expires_ts, tries=0')
+        .bind(email, hash, Date.now() + 10 * 60 * 1000).run();
+      const rk = await setting(env, 'resend_api_key');
+      if (!rk) return json({ ok: false, error: 'no_mailer' }, 503);
+      const site = url.origin;
+      const rs = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'authorization': 'Bearer ' + rk, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          from: 'Tailabout <hello@nahalabs.co.za>',
+          to: [email],
+          subject: code + ' is your Tailabout sign-in code',
+          text: 'Your Tailabout sign-in code is ' + code + '. It works for 10 minutes. If you did not ask for it, ignore this email. - Tailabout (' + site + ')'
+        })
+      });
+      if (!rs.ok) return json({ ok: false, error: 'mail_' + rs.status }, 502);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/auth/verify' && request.method === 'POST') {
+      if (tooBig(request, 4096)) return json({ ok: false }, 413);
+      if (limited(request, 'authverify', 60)) return json({ ok: false, throttled: true }, 429);
+      let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+      const code = String(body.code || '').trim();
+      const row = await env.WALL.prepare('SELECT code_hash, expires_ts, tries FROM tailabout_auth WHERE email = ?').bind(email).first();
+      if (!row || !row.code_hash || row.expires_ts < Date.now() || row.tries >= 8) return json({ ok: false, error: 'bad_code' }, 401);
+      const hash = await sha256(code + ':' + email);
+      if (hash !== row.code_hash) {
+        await env.WALL.prepare('UPDATE tailabout_auth SET tries = tries + 1 WHERE email = ?').bind(email).run();
+        return json({ ok: false, error: 'bad_code' }, 401);
+      }
+      await env.WALL.prepare('DELETE FROM tailabout_auth WHERE email = ?').bind(email).run();
+      await env.WALL.prepare('CREATE TABLE IF NOT EXISTS tailabout_sessions (token_hash TEXT PRIMARY KEY, email TEXT, created_ts INTEGER, expires_ts INTEGER)').run();
+      const token = crypto.randomUUID() + crypto.randomUUID();
+      const th = await sha256(token);
+      await env.WALL.prepare('INSERT INTO tailabout_sessions (token_hash, email, created_ts, expires_ts) VALUES (?,?,?,?)')
+        .bind(th, email, Date.now(), Date.now() + 30 * 864e5).run();
+      return json({ ok: true, email }, 200, { 'set-cookie': 'tb_session=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + 30 * 86400 });
+    }
+    if (url.pathname === '/api/me' && request.method === 'GET') {
+      const m = /tb_session=([^;]+)/.exec(request.headers.get('cookie') || '');
+      if (!m) return json({ ok: false }, 401);
+      const th = await sha256(m[1]);
+      const row = await env.WALL.prepare('SELECT email FROM tailabout_sessions WHERE token_hash = ? AND expires_ts > ?').bind(th, Date.now()).first();
+      if (!row) return json({ ok: false }, 401);
+      return json({ ok: true, email: row.email });
+    }
+    if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
+      const m = /tb_session=([^;]+)/.exec(request.headers.get('cookie') || '');
+      if (m) await env.WALL.prepare('DELETE FROM tailabout_sessions WHERE token_hash = ?').bind(await sha256(m[1])).run();
+      return json({ ok: true }, 200, { 'set-cookie': 'tb_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
+    }
     // Checkout: create a Yoco hosted checkout for a pack, return its redirect URL.
     if (url.pathname === '/api/checkout' && request.method === 'POST') {
       if (!env.SALES_LIVE) return json({ ok: false, error: 'sales_off' }, 403);
@@ -289,8 +351,12 @@ function genCode() {
   return 'TA-' + s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
 }
 
-function json(obj, status = 200) {
-  return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function json(obj, status = 200, extraHeaders) {
+  return new Response(JSON.stringify(obj), { status, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, extraHeaders || {}) });
 }
 
 const MAX_BODY = 8 * 1024 * 1024;
