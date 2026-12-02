@@ -36,13 +36,14 @@ export default {
       const yk = await setting(env, 'yoco_secret_key');
       if (!yk) return json({ ok: false, error: 'no_key' });
       const origin = url.origin;
+      const orderId = crypto.randomUUID();
       const yres = await fetch('https://payments.yoco.com/api/checkouts', {
         method: 'POST',
         headers: { 'authorization': 'Bearer ' + yk, 'content-type': 'application/json' },
         body: JSON.stringify({
           amount: pack === 'song' ? 24900 : 14900,
           currency: 'ZAR',
-          successUrl: origin + '/?paid=' + pack,
+          successUrl: origin + '/?paid=' + pack + '&order=' + orderId,
           cancelUrl: origin + '/?pack=' + pack,
           failureUrl: origin + '/?pack=' + pack,
           metadata: { pack }
@@ -51,7 +52,6 @@ export default {
       if (!yres.ok) return json({ ok: false, error: 'yoco_' + yres.status }, 502);
       const yd = await yres.json();
       if (!yd.redirectUrl || !yd.id) return json({ ok: false, error: 'yoco_shape' }, 502);
-      const orderId = crypto.randomUUID();
       await env.WALL.prepare('INSERT INTO tailabout_orders (order_id, checkout_id, pack, code, created_ts, paid_ts) VALUES (?,?,?,?,?,0)')
         .bind(orderId, yd.id, pack, '', Date.now()).run();
       return json({ ok: true, redirectUrl: yd.redirectUrl, orderId });
