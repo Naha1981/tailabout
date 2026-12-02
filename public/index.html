@@ -344,7 +344,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
         <button class="btn ghost" id="installbtn" style="display:none">Install the app</button>
         <button class="btn ghost" onclick="go('s-studio')">See the keepsakes</button>
       </div>
-      <p class="trust" id="trustline">Your photos stay private. They are used once to create your characters and are never stored.</p>
+      <p class="trust" id="trustline">Your photos are used once to create your characters, then deleted. Never sold, never shared.</p>
     </div>
     <div class="steps">
       <div class="step rise r3"><span class="sic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#155238" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7 10 4.5h4L15.5 7"/><path d="M19 3.5v3M17.5 5h3" stroke="#c98f2f"/></svg></span><div><b>1 · Upload two photos</b><span>You and your pet. Good light, faces visible.</span></div></div>
@@ -493,13 +493,30 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <p class="tips" style="text-align:center;margin-top:14px">A candle is a small way to say: I see them, and they mattered.</p>
   </section>
 
+
+  <!-- ADMIN (unlisted) -->
+  <section class="screen" id="s-admin">
+    <h2>Unlock codes</h2>
+    <p class="tips">Issue a fresh single-use code for each paid order after you see the Yoco payment. A code works once, for one customer.</p>
+    <label class="fld">Admin key</label>
+    <input class="txt" id="adm-key" type="password" placeholder="Admin key" autocomplete="off">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+      <div><label class="fld">Pack</label><select class="txt" id="adm-pack"><option value="duo">Duo · R149</option><option value="song">Song · R249</option></select></div>
+      <div><label class="fld">How many</label><select class="txt" id="adm-count"><option>1</option><option>3</option><option>5</option><option>10</option><option>20</option></select></div>
+    </div>
+    <button class="btn lime" style="margin-top:14px" onclick="admGen()">Generate codes</button>
+    <p class="tips" id="adm-status" style="text-align:center;margin-top:10px"></p>
+    <div class="card" id="adm-list" style="display:none;margin-top:10px"></div>
+    <button class="btn ghost" style="margin-top:10px" onclick="go(homeScreen())">Back to the app</button>
+  </section>
+
   <!-- PRIVACY -->
   <section class="screen" id="s-privacy">
     <h2>Privacy & your data</h2>
     <div class="bstrip" role="img" aria-label="Illustration"><svg viewBox="0 0 390 76" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bg3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9f2d8"/><stop offset="1" stop-color="#a8dcf0"/></linearGradient></defs><rect width="390" height="76" fill="url(#bg3)"/><path d="M0 52 Q90 30 190 44 T390 42 V76 H0 Z" fill="#3fae6a"/><path d="M0 64 Q110 46 230 58 T390 56 V76 H0 Z" fill="#2c8a50"/><g transform="translate(160,8)"><path d="M35 2l26 9v18c0 16-11 26-26 31C20 55 9 45 9 29V11Z" fill="#155238"/><path d="M35 8l20 7v14c0 13-8.5 21-20 25-11.5-4-20-12-20-25V15Z" fill="#C8F36B"/><rect x="28" y="24" width="14" height="12" rx="3" fill="#102B27"/><path d="M30 24v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#102B27" stroke-width="3.4"/><circle cx="35" cy="29" r="2" fill="#C8F36B"/></g><g transform="translate(96,22)"><path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#fff"/></g><g transform="translate(300,30) scale(.9)"><path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#fff"/></g><g transform="translate(250,50) scale(.6)"><path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2 Z" fill="#fff"/></g></svg></div>
     <div class="card" style="margin:14px 0">
       <h3>Your photos</h3>
-      <p style="font-size:14.5px;color:var(--ink2)">Your two photos are sent once to create your stylised characters and are then discarded. They are never saved on a server, never shared, and never used to train anything. Your characters and progress live only on this device, in this browser.</p>
+      <p style="font-size:14.5px;color:var(--ink2)">Your two photos are sent once, over an encrypted connection, to our AI provider (Cloudflare) to create your stylised characters, and are discarded straight after. We do not keep copies of your photos, we never sell them, and they are not used to train models. Your characters and progress live only on this device, in this browser.</p>
       <h3>Location</h3>
       <p style="font-size:14.5px;color:var(--ink2)">The 3D world builds from a place you choose on a map. Tailabout never asks for your GPS position.</p>
       <h3>Payment</h3>
@@ -886,13 +903,10 @@ let STORY='';
 function openStory(){$('story-wish').value=st.dreamWish||'';$('storypaper').style.display='none';$('story-dl').style.display='none';$('story-status').textContent='';openM('m-story')}
 function templateStory(){
   const m=petMemory(),wish=st.dreamWish||'chase the floating lanterns';
-  return m.owner+' and '+m.name+' stepped past the old gate at the bottom of the garden, and the sky unfolded into honey and lavender. Islands drifted overhead like slow clouds, their waterfalls pouring silver mist that never quite landed.
-
-'+
-  'Being a '+m.traits.join(', ')+' '+m.species+', '+m.name+' knew exactly what to do: '+wish+'. Off they went together, past glowing mushrooms tall as trees and a little castle with warm windows, '+m.name+' leading the way and '+m.owner+' laughing behind.
-
-'+
-  'When the moon rose big and golden, they found a hill of soft grass and watched the lanterns drift home. "'+(st.memLine||'Best day ever')+'," '+m.owner+' whispered. '+m.name+' agreed, in the way only '+m.name+' could. And in the dream, nobody ever had to go home.';
+  const p1=m.owner+' and '+m.name+' stepped past the old gate at the bottom of the garden, and the sky unfolded into honey and lavender. Islands drifted overhead like slow clouds, their waterfalls pouring silver mist that never quite landed.';
+  const p2='Being a '+m.traits.join(', ')+' '+m.species+', '+m.name+' knew exactly what to do: '+wish+'. Off they went together, past glowing mushrooms tall as trees and a little castle with warm windows, '+m.name+' leading the way and '+m.owner+' laughing behind.';
+  const p3='When the moon rose big and golden, they found a hill of soft grass and watched the lanterns drift home. "'+(st.memLine||'Best day ever')+'," '+m.owner+' whispered. '+m.name+' agreed, in the way only '+m.name+' could. And in the dream, nobody ever had to go home.';
+  return [p1,p2,p3].join('\n\n');
 }
 async function makeStory(){
   st.dreamWish=$('story-wish').value.trim().slice(0,80);S.save(st);
@@ -926,6 +940,21 @@ function downloadStoryCard(){
   if(!st.unlocked)watermark(x,W,H);
   if(!validateArt(c)){toast('That card did not render - try again');return}
   const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='tailabout-story-'+(st.petName||'pet')+'.png';a.click();
+}
+
+/* ---------- admin: single-use codes ---------- */
+async function admGen(){
+  const key=$('adm-key').value.trim();if(!key){toast('Enter the admin key');return}
+  const pack=$('adm-pack').value,count=Number($('adm-count').value)||1;
+  $('adm-status').textContent='Generating…';
+  try{
+    const r=await fetch('/api/admin/codes',{method:'POST',headers:{'content-type':'application/json','X-Admin-Key':key},body:JSON.stringify({pack,count})});
+    const d=await r.json();
+    if(!d.ok){$('adm-status').textContent=r.status===401?'Wrong admin key':'Could not generate - try again';return}
+    const el=$('adm-list');el.style.display='block';
+    el.innerHTML='<b style="font:700 13px Inter">Send one code to one customer. Each works once.</b><div style="margin-top:8px;display:grid;gap:6px">'+d.codes.map(c=>'<code style="font:700 15px/1.4 ui-monospace,monospace;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;text-align:center;letter-spacing:1px">'+c+'</code>').join('')+'</div>';
+    $('adm-status').textContent=d.codes.length+' fresh '+(pack==='song'?'Song Pack':'Duo Pack')+' code'+(d.codes.length>1?'s':'')+' - copy them now, they are shown once.';
+  }catch(e){$('adm-status').textContent='Could not generate - try again'}
 }
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);
   document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.remove('on'));
@@ -1537,6 +1566,7 @@ function deleteAll(){if(!confirm('Delete your characters, artwork and progress f
   const qp=new URLSearchParams(location.search);
   const PACKQ=qp.get('pack');
   if(PACKQ){history.replaceState(0,'','/');if(st.ownerHero)setTimeout(()=>go('s-studio'),80);if(PACKQ==='song')setTimeout(()=>{const el=$('songlist');el&&el.scrollIntoView({behavior:'smooth',block:'center'})},750);}
+  if(location.pathname==='/admin'){go('s-admin');history.replaceState(0,'','/admin')}
   if(qp.get('paid'))setTimeout(()=>{toast('Welcome back — enter your unlock code');openCheckout()},600);
   if(st.ownerHero){paintReveal()}
   go(homeScreen());

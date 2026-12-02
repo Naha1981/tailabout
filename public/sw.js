@@ -1,5 +1,5 @@
-const CACHE = 'tailabout-v22';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'tailabout-v23';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -16,13 +16,13 @@ self.addEventListener('fetch', e => {
   // Navigations and the app shell are network-first so updates reach installed copies immediately.
   if (e.request.mode === 'navigate' || u.pathname === '/' || u.pathname === '/index.html') {
     e.respondWith(fetch(e.request).then(r => {
-      if (r.ok) { const cl = r.clone(); caches.open(CACHE).then(c => c.put('/index.html', cl)); }
+      if (r.ok) { const cl = r.clone(); caches.open(CACHE).then(c => c.put('/', cl)); }
       return r;
-    }).catch(() => caches.match('/index.html')));
+    }).catch(() => caches.match('/').then(m => m || caches.match('/index.html'))));
     return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
     if (r.ok) { const cl = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cl)); }
     return r;
-  }).catch(() => caches.match('/index.html'))));
+  }).catch(() => caches.match('/')));
 });

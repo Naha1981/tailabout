@@ -13,14 +13,51 @@ export default {
       });
     }
     if (url.pathname === '/api/unlock' && request.method === 'POST') {
+      if (tooBig(request, 4096)) return json({ ok: false }, 413);
+      if (limited(request, 'unlock', 30)) return json({ ok: false, throttled: true }, 429);
       let body; try { body = await request.json(); } catch { return json({ ok: false }, 400); }
       const tier = body.tier === 'song' ? 'song' : 'duo';
+      const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+      if (!code) return json({ ok: false });
+      // single-use per-order codes live in D1
+      if (env.WALL) {
+        const h = await sha256(tier + ':' + code);
+        const row = await env.WALL.prepare('SELECT code, used FROM tailabout_codes WHERE code = ? AND pack = ?').bind(h, tier).first();
+        if (row) {
+          if (row.used) return json({ ok: false, used: true });
+          await env.WALL.prepare('UPDATE tailabout_codes SET used = 1, used_ts = ? WHERE code = ?').bind(Date.now(), h).run();
+          return json({ ok: true, tier, singleUse: true });
+        }
+      }
       const secret = tier === 'song' ? env.SONG_CODE : env.DUO_CODE;
       if (!secret) return json({ ok: false, pending: true });
-      const ok = typeof body.code === 'string' && body.code.trim().toUpperCase() === secret.trim().toUpperCase();
+      const ok = code === secret.trim().toUpperCase();
       return json({ ok, tier });
     }
+    // Admin: issue single-use codes. Header X-Admin-Key must match the ADMIN_KEY secret.
+    if (url.pathname === '/api/admin/codes' && request.method === 'POST') {
+      if (!env.ADMIN_KEY || request.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ ok: false }, 401);
+      if (limited(request, 'admincodes', 40)) return json({ ok: false }, 429);
+      let body; try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
+      const pack = body.pack === 'song' ? 'song' : 'duo';
+      const count = Math.min(Math.max(1, body.count | 0 || 1), 20);
+      const codes = [];
+      for (let i = 0; i < count; i++) {
+        const c = genCode();
+        await env.WALL.prepare('INSERT INTO tailabout_codes (code, pack, used, created_ts) VALUES (?,?,0,?)').bind(await sha256(pack + ':' + c), pack, Date.now()).run();
+        codes.push(c);
+      }
+      return json({ ok: true, pack, codes });
+    }
+    if (url.pathname === '/api/admin/codes' && request.method === 'GET') {
+      if (!env.ADMIN_KEY || request.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ ok: false }, 401);
+      const pack = url.searchParams.get('pack') === 'song' ? 'song' : 'duo';
+      const rows = await env.WALL.prepare('SELECT used, COUNT(*) n FROM tailabout_codes WHERE pack = ? GROUP BY used').bind(pack).all();
+      return json({ ok: true, pack, stats: rows.results || [] });
+    }
     if (url.pathname === '/api/letter' && request.method === 'POST') {
+      if (tooBig(request)) return json({ ok: false }, 413);
+      if (limited(request, 'letter', 12)) return json({ ok: false, throttled: true }, 429);
       let body; try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
       const pet = String(body.petName || 'your pet').slice(0, 40);
       const owner = String(body.ownerName || 'their favourite human').slice(0, 40);
@@ -41,6 +78,8 @@ export default {
     }
 
     if (url.pathname === '/api/memorial' && request.method === 'POST') {
+      if (tooBig(request)) return json({ ok: false }, 413);
+      if (limited(request, 'memorial', 6)) return json({ ok: false, throttled: true }, 429);
       let body; try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
       if (!env.WALL) return json({ ok: false }, 503);
       const name = String(body.name || '').trim().slice(0, 40);
@@ -62,7 +101,10 @@ export default {
       return json({ ok: true, items: items.results || [], total: tot ? tot.n : 0, candlesLit: tot ? tot.c : 0 });
     }
     if (url.pathname === '/api/memorial/candle' && request.method === 'POST') {
-      let body; try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
+      if (tooBig(request, 4096)) return json({ ok: false }, 413);
+      let body0; try { body0 = await request.clone().json(); } catch {}
+      if (limited(request, 'candle', 60) || limited(request, 'candle:' + String(body0 && body0.id || ''), 6)) return json({ ok: false, throttled: true }, 429);
+      let body; body = body0; try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
       if (!env.WALL) return json({ ok: false }, 503);
       const id = String(body.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
       if (!id) return json({ ok: false }, 400);
@@ -72,6 +114,8 @@ export default {
     }
 
     if (url.pathname === '/api/story' && request.method === 'POST') {
+      if (tooBig(request)) return json({ ok: false }, 413);
+      if (limited(request, 'story', 12)) return json({ ok: false, throttled: true }, 429);
       let body; try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
       const pet = String(body.petName || 'your pet').slice(0, 40);
       const owner = String(body.ownerName || 'their favourite human').slice(0, 40);
@@ -92,11 +136,40 @@ export default {
       } catch (e) { return json({ ok: false }, 500); }
     }
     if (url.pathname === '/api/heroes' && request.method === 'POST') {
+      if (limited(request, 'heroes', 8)) return json({ error: 'throttled' }, 429);
       return heroes(request, env);
     }
     return json({ error: 'not found' }, 404);
   }
 };
+
+
+// Best-effort per-IP rate limiting (per isolate; resets when the isolate recycles).
+const RL = new Map();
+function limited(request, key, max, windowMs = 864e5) {
+  const ip = request.headers.get('cf-connecting-ip') || 'anon';
+  const k = key + ':' + ip;
+  const now = Date.now();
+  let e = RL.get(k);
+  if (!e || now - e.t > windowMs) { e = { t: now, n: 0 }; RL.set(k, e); }
+  e.n++;
+  if (RL.size > 5000) RL.clear();
+  return e.n > max;
+}
+function tooBig(request, max = 32768) {
+  return Number(request.headers.get('content-length') || 0) > max;
+}
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function genCode() {
+  const a = crypto.getRandomValues(new Uint8Array(12));
+  const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (const x of a) s += cs[x % 32];
+  return 'TA-' + s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
+}
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
