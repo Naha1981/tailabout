@@ -1817,6 +1817,22 @@ async function openPreview(t){
       an.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}, st.unlocked?'image/png':'image/jpeg',.9);
     if(st.unlocked){addStamp('keepsake');xp(25)}};
   a.appendChild(dl);
+  const sh=document.createElement('button');sh.className='btn ghost';sh.style.marginTop='10px';
+  sh.innerHTML='<i class="ph ph-share-network"></i> Share this keepsake';
+  sh.onclick=async()=>{
+    const full=renderTpl(t,st.unlocked?1:Math.max(s,.5),!st.unlocked);
+    if(!validateArt(full)){toast('That file did not render - try again');return}
+    full.toBlob(async b=>{
+      if(!b){toast('Could not make the card - try again');return}
+      const file=new File([b],'tailabout-'+t.id+(st.unlocked?'':'-preview')+'.png',{type:'image/png'});
+      const{o,p}=names();
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:t.name+' - '+o+' & '+p,text:'Made with tailabout'});addStamp('keepsake');xp(25);return}catch(e){if(e&&e.name==='AbortError')return}
+      }
+      const u=URL.createObjectURL(b);const an=document.createElement('a');an.href=u;an.download=file.name;an.click();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    },'image/png');
+  };
+  a.appendChild(sh);
   if(!st.unlocked){const un=document.createElement('button');un.className='btn forest';un.style.marginTop='10px';
     un.textContent='Unlock the full pack · R149';un.onclick=()=>{closeM('m-preview');openCheckout()};a.appendChild(un);
     const p=document.createElement('p');p.className='tips';p.style.textAlign='center';p.textContent='Free previews carry a watermark. The paid pack downloads clean, high-resolution files.';a.appendChild(p)}
