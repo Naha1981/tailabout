@@ -511,15 +511,6 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
       <button class="btn forest" id="unlockcta" onclick="openCheckout()">Unlock the pack · R149</button>
       <button class="btn lime" id="printpack" style="display:none;margin-top:8px" onclick="makePrintPack()">Download print pack (PDF)</button>
     </div>
-    <div class="card pack" id="ordercard" style="display:none;margin-top:10px">
-      <h3 style="margin:0 0 6px">Confirming your payment</h3>
-      <p class="tips" id="ordersub">Hold on - we are confirming with Yoco. Your code appears here within a minute.</p>
-      <div id="ordercode" style="display:none">
-        <div class="codebox" id="ordercodeval" style="font:800 22px Sora;letter-spacing:2px;text-align:center;padding:14px;border-radius:16px;background:var(--mint,#e6f9d9);margin:8px 0"></div>
-        <button class="btn forest" id="orderapply">Tap to apply your code</button>
-        <p class="tips" style="margin-top:8px">Screenshot this code - it works once, on any device.</p>
-      </div>
-    </div>
   </section>
 
   <!-- PASSPORT / PLAY -->
@@ -668,6 +659,15 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
   <div class="orderline total"><span>Total, once-off</span><span>R149</span></div>
   <button class="btn lime" id="paybtn" style="margin-top:14px" disabled>Payment opens when sales go live · R149</button>
   <p class="tips" id="paysub" style="text-align:center"></p>
+  <div class="card pack" id="ordercard" style="display:none;margin-top:10px">
+    <h3 style="margin:0 0 6px">Confirming your payment</h3>
+    <p class="tips" id="ordersub">Hold on - we are confirming with Yoco. Your code appears here within a minute.</p>
+    <div id="ordercode" style="display:none">
+      <div class="codebox" id="ordercodeval" style="font:800 22px Sora;letter-spacing:2px;text-align:center;padding:14px;border-radius:16px;background:var(--mint,#e6f9d9);margin:8px 0"></div>
+      <button class="btn forest" id="orderapply">Tap to apply your code</button>
+      <p class="tips" style="margin-top:8px">Screenshot this code - it works once, on any device.</p>
+    </div>
+  </div>
   <div class="note" id="codenote"><b>Already paid?</b> After payment you'll get an unlock code. Enter it here:
     <div class="code"><input id="f-code" aria-label="Unlock code" maxlength="24" placeholder="CODE"><button class="btn sm forest" onclick="redeem()">Unlock</button></div>
   </div>
