@@ -209,6 +209,14 @@ body.dark .badge.paid{color:var(--tang)}
 .advdoor.today{border:2px solid var(--lime);box-shadow:0 0 0 3px rgba(200,243,107,.3);color:var(--ink)}
 .advdoor.open{background:linear-gradient(160deg,#12312b,#1f5c44);border-color:rgba(200,243,107,.4)}
 .advtree{width:100%;border-radius:18px;display:block;background:linear-gradient(180deg,#0d211d,#12312b)}
+/* pawvault timeline */
+.vaultitem{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.vaultitem img{width:72px;height:72px;border-radius:14px;object-fit:cover;flex:0 0 72px;background:var(--bg)}
+.vaultitem .vmeta{flex:1;min-width:0}
+.vaultitem .vdate{font:700 11px Inter;letter-spacing:.8px;text-transform:uppercase;color:var(--ink2)}
+.vaultitem .vnote{font-size:14px;margin-top:3px;word-wrap:break-word}
+.vaultitem audio{width:100%;margin-top:6px;height:32px}
+.vaultempty{text-align:center;padding:26px 14px;color:var(--ink2);font-size:14px}
 
 
 /* ---------- fantasy hero scene ---------- */
@@ -496,6 +504,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
     <p class="tips">An instrumental song composed for your pet — pick a mood, hear a preview free, keep the full song with the Song Pack.</p>
     <div id="songlist"></div>
     <button class="songcard" style="margin-top:26px" onclick="openMemorial()"><span class="si"><i class="ph ph-candle"></i></span><span style="flex:1"><b>Remember a pet</b><span class="sub">A quiet memorial wall for pets who have passed - free</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
+    <button class="songcard" style="margin-bottom:16px" onclick="renderVault();go('s-vault')"><span class="si"><i class="ph ph-archive-box"></i></span><span style="flex:1"><b>Pawvault</b><span class="sub">A private capsule of your moments together</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
     <div class="card pack" style="margin-top:6px">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Christmas Duo Pack</h3><span class="price" style="font:800 24px Sora">R149</span></div>
       <p class="tips">All six designs in high resolution, no watermark. Yours to share and print, forever.</p>
@@ -1562,6 +1571,87 @@ async function makePrintPack(){
     }
     doc.save('tailabout-print-pack-'+(st.petName||'pet')+'.pdf');
   }catch(e){toast('PDF failed - try again');console.warn(e)}
+}
+/* ---------- pawvault ---------- */
+let VAULT=[];
+function vaultLoad(){try{VAULT=JSON.parse(localStorage.getItem('tailabout_vault')||'[]')}catch(e){VAULT=[]}}
+function vaultPersist(){try{localStorage.setItem('tailabout_vault',JSON.stringify(VAULT))}catch(e){toast('Capsule is full - remove a moment or skip the photo')}}
+const VAULT_MS_LABEL={moment:'A lovely moment',first:'A first',adventure:'An adventure',funny:'A funny one',cuddle:'A cuddle'};
+let vaultRec=null,vaultRecChunks=[],vaultRecBlob=null;
+function openVaultAdd(){
+  if(!st.ownerHero){toast('Create your characters first');go('s-create');return}
+  $('vault-photo').value='';$('vault-note').value='';$('vault-ms').value='moment';$('vault-recstat').textContent='';vaultRecBlob=null;
+  openM('m-vaultadd');
+}
+async function vaultToggleRec(){
+  if(vaultRec&&vaultRec.state==='recording'){vaultRec.stop();return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    vaultRecChunks=[];
+    vaultRec=new MediaRecorder(stream);
+    vaultRec.ondataavailable=e=>{if(e.data.size)vaultRecChunks.push(e.data)};
+    vaultRec.onstop=()=>{vaultRecBlob=new Blob(vaultRecChunks,{type:vaultRec.mimeType||'audio/webm'});$('vault-recstat').textContent='Voice clip kept';$('vault-rec').innerHTML='<i class="ph ph-microphone"></i> Record again';stream.getTracks().forEach(t=>t.stop())};
+    vaultRec.start();$('vault-rec').innerHTML='<i class="ph ph-stop"></i> Stop';$('vault-recstat').textContent='Recording...';
+  }catch(e){toast('Microphone not available')}
+}
+function vaultSave(){
+  const note=$('vault-note').value.trim();
+  const ms=$('vault-ms').value;
+  const f=$('vault-photo').files[0];
+  const finish=photo=>{
+    const item={id:Date.now(),d:new Date().toISOString(),ms,note,photo:photo||'',audio:''};
+    const done=()=>{VAULT.unshift(item);vaultPersist();closeM('m-vaultadd');addStamp('keepsake');xp(25);toast('Moment kept in your capsule');renderVault()};
+    if(vaultRecBlob){const r2=new FileReader();r2.onload=()=>{item.audio=r2.result;done()};r2.readAsDataURL(vaultRecBlob)}
+    else done();
+  };
+  if(f){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,640/img.width);c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);finish(c.toDataURL('image/jpeg',.8))};img.src=r.result};r.readAsDataURL(f)}
+  else finish('');
+}
+function renderVault(){
+  vaultLoad();
+  const has=!!st.ownerHero;
+  $('vaulthero').style.display=has?'block':'none';
+  if(has){$('vh-pet').src=st.petHero;$('vh-name').textContent=(st.petName||'Your pet')+'\u2019s capsule';$('vh-count').textContent=VAULT.length+(VAULT.length===1?' moment kept':' moments kept')}
+  const el=$('vaultlist');
+  if(!VAULT.length){el.innerHTML='<div class="vaultempty card">No moments yet. Add your first - a photo, a note, a voice clip.</div>';return}
+  el.innerHTML='';
+  VAULT.forEach(it=>{
+    const d=document.createElement('div');d.className='vaultitem';
+    const date=new Date(it.d).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'});
+    d.innerHTML=(it.photo?'<img src="'+it.photo+'" alt="">':'<div style="width:72px;height:72px;border-radius:14px;background:linear-gradient(160deg,#12312b,#1f5c44);display:grid;place-items:center;flex:0 0 72px"><i class="ph ph-paw-print" style="font-size:28px;color:var(--lime)"></i></div>')+
+      '<div class="vmeta"><div class="vdate">'+date+' · '+(VAULT_MS_LABEL[it.ms]||'Moment')+'</div>'+(it.note?'<div class="vnote">'+it.note.replace(/</g,'&lt;')+'</div>':'')+(it.audio?'<audio controls src="'+it.audio+'"></audio>':'')+'</div>';
+    el.appendChild(d);
+  });
+}
+async function shareVaultCard(){
+  if(!st.ownerHero){toast('Create your characters first');go('s-create');return}
+  await loadImgs();vaultLoad();
+  const w=1080,h=1350;const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  const g0=x.createLinearGradient(0,0,0,h);g0.addColorStop(0,'#12312b');g0.addColorStop(1,'#1f5c44');x.fillStyle=g0;x.fillRect(0,0,w,h);
+  snow(x,w,h,60,'rgba(255,255,255,.35)');
+  const{o,p}=names();
+  duoCircles(x,w/2,240,150,96);
+  x.fillStyle='#F5F1E8';x.font='800 64px Sora, sans-serif';x.textAlign='center';
+  x.fillText(p+'\u2019s capsule',w/2,470);
+  const photos=VAULT.filter(v=>v.photo).slice(0,4);
+  if(photos.length){
+    const s=420,gap=30,total=2*s+gap;
+    const jobs=photos.map((ph,i)=>new Promise(res=>{const img=new Image();img.onload=()=>res({img,i});img.onerror=()=>res(null);img.src=ph.photo}));
+    const loaded=(await Promise.all(jobs)).filter(Boolean);
+    loaded.forEach(({img,i})=>{const row=Math.floor(i/2),col=i%2;const px=w/2-total/2+col*(s+gap),py=560+row*(s+gap);cover(x,img,px,py,s,s,28);x.lineWidth=6;x.strokeStyle='rgba(200,243,107,.5)';rr(x,px,py,s,s,28);x.stroke()});
+  }else{
+    pawAt(x,w/2,840,120,'rgba(200,243,107,.4)',.2);
+  }
+  x.fillStyle='rgba(245,241,232,.55)';x.font='600 30px Inter, sans-serif';
+  x.fillText(VAULT.length+(VAULT.length===1?' moment kept · made with tailabout':' moments kept · made with tailabout'),w/2,h-60);
+  c.toBlob(async b=>{
+    if(!b){toast('Could not make the card - try again');return}
+    const file=new File([b],'tailabout-capsule.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:p+'\u2019s capsule'});return}catch(e){if(e&&e.name==='AbortError')return}
+    }
+    const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='tailabout-capsule.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  },'image/png');
 }
 /* ---------- festive advent ---------- */
 const ORNAMENTS=['#C8F36B','#FF985C','#F5F1E8','#7ed3f7','#f7a8c4','#ffd66b'];
