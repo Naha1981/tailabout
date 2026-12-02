@@ -681,6 +681,44 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
   <button class="btn lime" id="adv-share" onclick="shareAdventCard()" style="display:none">Share our Christmas card</button>
 </div></div>
 
+  <!-- PAWVAULT -->
+  <section class="screen" id="s-vault">
+    <h2>Pawvault</h2>
+    <p class="lede" style="font-size:15px">A private capsule of your moments together. Kept on this device, only shared when you choose to.</p>
+    <div class="pfhero rise" id="vaulthero" style="display:none;margin-bottom:14px">
+      <svg class="pawbg" width="130" height="130" viewBox="0 0 100 100"><g fill="#C8F36B"><ellipse cx="50" cy="66" rx="26" ry="20"/><ellipse cx="26" cy="38" rx="11" ry="14"/><ellipse cx="50" cy="28" rx="11" ry="14"/><ellipse cx="74" cy="38" rx="11" ry="14"/></g></svg>
+      <div class="pfrow">
+        <div style="display:flex;flex:0 0 auto"><img class="pfava" id="vh-pet" alt="Your pet"></div>
+        <div class="pfmeta">
+          <div class="pfname" id="vh-name">Capsule</div>
+          <div class="pfmood" id="vh-count">0 moments kept</div>
+        </div>
+      </div>
+      <div class="pfactions">
+        <button class="btn pfshare" onclick="shareVaultCard()"><i class="ph ph-gift"></i> Gift the capsule</button>
+      </div>
+    </div>
+    <button class="btn lime" onclick="openVaultAdd()" style="margin-bottom:14px"><i class="ph ph-plus"></i> Add a moment</button>
+    <div id="vaultlist"></div>
+    <button class="btn ghost" style="margin-top:10px" onclick="go(homeScreen())">Back</button>
+  </section>
+
+<!-- VAULT ADD MODAL -->
+<div class="modal" id="m-vaultadd" role="dialog" aria-modal="true" aria-label="Add a moment"><div class="sheet"><div class="sheet-handle"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Add a moment</h3><button class="iconbtn" onclick="closeM('m-vaultadd')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+  <label class="fld" style="margin-top:10px">Photo (optional)</label>
+  <input type="file" id="vault-photo" accept="image/*" class="txt" style="padding:10px">
+  <label class="fld" style="margin-top:10px">Milestone</label>
+  <select class="txt" id="vault-ms"><option value="moment">A lovely moment</option><option value="first">A first</option><option value="adventure">An adventure</option><option value="funny">A funny one</option><option value="cuddle">A cuddle</option></select>
+  <label class="fld" style="margin-top:10px">Note</label>
+  <textarea class="txt" id="vault-note" rows="3" placeholder="What made this moment special?"></textarea>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+    <button class="btn ghost" id="vault-rec" onclick="vaultToggleRec()" style="flex:1"><i class="ph ph-microphone"></i> Record voice clip</button>
+    <span class="tips" id="vault-recstat" style="flex:1"></span>
+  </div>
+  <button class="btn lime" style="margin-top:14px" onclick="vaultSave()">Keep this moment</button>
+</div></div>
+
 <nav class="bottomnav">
   <button id="nv-home" onclick="go(homeScreen())"><i class="ph ph-house"></i>Home</button>
   <button id="nv-world" onclick="openWorld()"><i class="ph ph-globe-hemisphere-east"></i>Explore</button>
