@@ -325,6 +325,7 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
   <a class="brand" href="#" onclick="go(homeScreen());return false"><span class="paw" id="brandpaw"></span>TAILABOUT</a>
   <div style="display:flex;gap:8px;align-items:center">
     <span class="xpchip"><span id="xpv">0</span> XP · Lv <span id="lvv">1</span></span>
+    <button class="btn sm ghost" id="acctbtn" style="display:none" onclick="ME?go('s-dash'):openAuth()">Sign in</button>
     <button class="iconbtn" id="darkbtn" aria-label="Toggle dark mode"></button>
   </div>
 </header>
@@ -387,6 +388,12 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
       <div class="step rise r4"><span class="sic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#155238" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9.5" r="5.5"/><path d="M9.5 8.2c.5-1.4 4.5-1.4 5 0"/><circle cx="10" cy="9.5" r=".4" fill="#155238"/><circle cx="14" cy="9.5" r=".4" fill="#155238"/><path d="M8 13.8 6.5 20l5.5-2.6L17.5 20 16 13.8"/><path d="M18.5 3.5v2.4M17.3 4.7h2.4" stroke="#c98f2f"/></svg></span><div><b>2 · Meet your heroes</b><span>Stylised adventure characters of the two of you.</span></div></div>
       <div class="step rise r5"><span class="sic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#155238" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m4 15 4.5-4.5 3.5 3.5 3-3L20 16"/><circle cx="9" cy="8.5" r="1.2"/><path d="M17 6.5v2M16 7.5h2" stroke="#c98f2f"/></svg></span><div><b>3 · Explore & keep</b><span>Walk a 3D world together and make keepsakes to print.</span></div></div>
     </div>
+    <div class="card pack" style="text-align:center">
+      <h2 style="font-size:20px;margin:0 0 6px">Your pet, on your lock screen</h2>
+      <p class="tips">A phone wallpaper made from your pet's photo - styled time, their name and your bond.</p>
+      <canvas id="hero-lock" width="234" height="506" style="width:170px;height:auto;border-radius:26px;border:5px solid #102B27;margin-top:6px"></canvas>
+      <div><button class="btn lime" style="margin-top:12px" onclick="go('s-create')">Make ours free</button></div>
+    </div>
     <div class="card pack">
       <span class="badge paid">Christmas offer</span>
       <h2 style="margin-top:10px;font-size:20px">Christmas Duo Pack</h2>
@@ -395,6 +402,23 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
       <button class="btn forest" onclick="go('s-create')">Start free preview</button>
       <p class="tips" style="text-align:center">Preview everything free with a watermark. Pay only to unlock the high-resolution pack.</p>
     </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="screen" id="s-dash">
+    <h2>Your dashboard</h2>
+    <p class="lede" style="font-size:15px" id="dash-hi">Hi</p>
+    <p class="tips" id="dash-mail"></p>
+    <div class="card pack" style="margin-top:6px">
+      <h3 style="margin:0 0 6px">Your bond</h3>
+      <p class="tips" style="margin:0 0 6px">Bond level <span id="dash-level">1</span> · <span id="dash-xp">0</span> XP</p>
+      <div class="lvlbar"><i id="dash-bar" style="width:0%"></i></div>
+    </div>
+    <button class="songcard" style="margin-top:14px" onclick="go('s-studio')"><span class="si"><i class="ph ph-image-square"></i></span><span style="flex:1"><b>Keepsake studio</b><span class="sub">Cards, posters, wallpapers and lock screens</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
+    <button class="songcard" style="margin-top:10px" onclick="renderAdvent();openM('m-advent')"><span class="si"><i class="ph ph-gift"></i></span><span style="flex:1"><b>Festive advent</b><span class="sub">A gift to unwrap every day until Christmas</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
+    <button class="songcard" style="margin-top:10px" onclick="renderVault();go('s-vault')"><span class="si"><i class="ph ph-archive-box"></i></span><span style="flex:1"><b>Pawvault</b><span class="sub">A private capsule of your moments together</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
+    <button class="songcard" style="margin-top:10px" onclick="go('s-passport')"><span class="si"><i class="ph ph-flag"></i></span><span style="flex:1"><b>Paw Passport</b><span class="sub">Stamps, levels and daily missions</span></span><i class="ph ph-arrow-right" style="font-size:22px;color:var(--forest)"></i></button>
+    <button class="btn ghost" style="margin-top:14px" onclick="authLogout()">Sign out</button>
   </section>
 
   <!-- CREATE DUO -->
@@ -671,6 +695,21 @@ body.dark .step .sic{background:linear-gradient(135deg,#22453c,#1a3630)}
   <div class="note" id="codenote"><b>Already paid?</b> After payment you'll get an unlock code. Enter it here:
     <div class="code"><input id="f-code" aria-label="Unlock code" maxlength="24" placeholder="CODE"><button class="btn sm forest" onclick="redeem()">Unlock</button></div>
   </div>
+</div></div>
+
+<!-- AUTH MODAL -->
+<div class="modal" id="m-auth" role="dialog" aria-modal="true" aria-label="Sign in"><div class="sheet"><div class="sheet-handle"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your account</h3><button class="iconbtn" onclick="closeM('m-auth')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+  <div id="au-step1">
+    <p class="tips">Sign in or register with your email - we send you a 6-digit code. No password, free forever.</p>
+    <div class="code"><input id="au-email" type="email" placeholder="you@example.com" aria-label="Email" style="flex:1"></div>
+    <button class="btn lime" style="margin-top:10px" onclick="authStart()">Send my sign-in code</button>
+  </div>
+  <div id="au-step2" style="display:none">
+    <p class="tips">Enter the 6-digit code we emailed you. It works for 10 minutes.</p>
+    <div class="code"><input id="au-code" inputmode="numeric" maxlength="6" placeholder="123456" aria-label="Code"><button class="btn sm forest" onclick="authVerify()">Sign in</button></div>
+  </div>
+  <p class="tips" id="au-msg" style="text-align:center;margin-top:10px"></p>
 </div></div>
 
 <!-- MISSION MODAL -->
@@ -1194,7 +1233,7 @@ async function admRegisterWebhook(){
 }
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');window.scrollTo(0,0);
   document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.remove('on'));
-  ({'s-welcome':'nv-home','s-create':'nv-home','s-reveal':'nv-home','s-studio':'nv-studio','s-passport':'nv-play','s-privacy':'nv-privacy'})[id]&&$(({'s-welcome':'nv-home','s-create':'nv-home','s-reveal':'nv-home','s-studio':'nv-studio','s-passport':'nv-play','s-privacy':'nv-privacy'})[id]).classList.add('on');
+  ({'s-welcome':'nv-home','s-create':'nv-home','s-reveal':'nv-home','s-studio':'nv-studio','s-passport':'nv-play','s-privacy':'nv-privacy','s-dash':'nv-home'})[id]&&$(({'s-welcome':'nv-home','s-create':'nv-home','s-reveal':'nv-home','s-studio':'nv-studio','s-passport':'nv-play','s-privacy':'nv-privacy','s-dash':'nv-home'})[id]).classList.add('on');
   if(id==='s-studio')renderStudio(); if(id==='s-passport')renderPassport();}
 function homeScreen(){return st.ownerHero?'s-reveal':'s-welcome'}
 function xp(n){st.xp+=n;S.save(st);paintXP()}
@@ -2131,6 +2170,34 @@ function renderPassport(){
 /* ---------- privacy ---------- */
 function deleteAll(){if(!confirm('Delete your characters, artwork and progress from this device? This cannot be undone.'))return;S.clear();st={xp:0,stamps:[],missions:[]};photos={owner:null,pet:null};toast('Everything on this device was deleted');go('s-welcome');paintXP()}
 
+/* ---------- auth & dashboard ---------- */
+let ME=null;
+async function refreshMe(){try{const r=await fetch('/api/me');const d=await r.json();ME=d.ok?d.email:null}catch(e){ME=null}
+  const b=$('acctbtn');if(b){b.textContent=ME?'My dashboard':'Sign in';b.style.display='flex'}}
+function openAuth(){openM('m-auth');$('au-step1').style.display='block';$('au-step2').style.display='none';$('au-msg').textContent=''}
+async function authStart(){const email=$('au-email').value.trim();if(!email)return toast('Enter your email');
+  $('au-msg').textContent='Sending your code…';
+  try{const r=await fetch('/api/auth/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email})});const d=await r.json();
+  if(!d.ok){$('au-msg').textContent=d.throttled?'Too many tries - wait a bit and try again':'Could not send the code - try again';return}
+  $('au-step1').style.display='none';$('au-step2').style.display='block';$('au-msg').textContent='Code sent - check your email'}catch(e){$('au-msg').textContent='Could not send the code - try again'}}
+async function authVerify(){const email=$('au-email').value.trim(),code=$('au-code').value.trim();
+  $('au-msg').textContent='Checking…';
+  try{const r=await fetch('/api/auth/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,code})});const d=await r.json();
+  if(!d.ok){$('au-msg').textContent='That code did not work - check it and try again';return}
+  ME=d.email;closeM('m-auth');toast('Welcome, '+(st.ownerName||'friend'));renderDash();go('s-dash');refreshMe()}catch(e){$('au-msg').textContent='Could not sign in - try again'}}
+async function authLogout(){try{await fetch('/api/auth/logout',{method:'POST'})}catch(e){}ME=null;refreshMe();toast('Signed out');go(homeScreen())}
+function renderDash(){$('dash-hi').textContent='Hi'+(st.ownerName?' '+st.ownerName:'')+(st.petName?' & '+st.petName:'');
+  $('dash-mail').textContent=ME||'';$('dash-level').textContent=level();$('dash-xp').textContent=st.xp;
+  $('dash-bar').style.width=((st.xp%250)/250*100)+'%'}
+function renderHeroLock(){const t=TEMPLATES.find(x=>x.id==='lockscreen');if(!t)return;const cv=$('hero-lock');if(!cv)return;
+  const pc=document.createElement('canvas');pc.width=pc.height=800;const px=pc.getContext('2d');
+  px.fillStyle='#8a5a2b';px.fillRect(0,0,800,800);px.fillStyle='#6b4420';px.beginPath();px.ellipse(400,430,260,230,0,0,7);px.fill();
+  px.fillStyle='#5a3818';px.beginPath();px.ellipse(180,180,90,140,-.4,0,7);px.fill();px.beginPath();px.ellipse(620,180,90,140,.4,0,7);px.fill();
+  px.fillStyle='#fff';px.beginPath();px.ellipse(400,520,120,90,0,0,7);px.fill();
+  px.fillStyle='#222';px.beginPath();px.arc(310,380,28,0,7);px.fill();px.beginPath();px.arc(490,380,28,0,7);px.fill();px.beginPath();px.ellipse(400,500,40,28,0,0,7);px.fill();
+  const keep=IMG.petHero,keepN=st.petName,keepO=st.ownerName,keepX=st.xp;IMG.petHero=pc;st.petName='Bella';st.ownerName='Thabo';st.xp=260;
+  const ctx=cv.getContext('2d');ctx.save();ctx.scale(cv.width/t.w,cv.height/t.h);t.draw(ctx,t.w,t.h);ctx.restore();
+  IMG.petHero=keep;st.petName=keepN;st.ownerName=keepO;st.xp=keepX}
 /* ---------- boot ---------- */
 (async function(){
   paintXP();
@@ -2143,7 +2210,8 @@ function deleteAll(){if(!confirm('Delete your characters, artwork and progress f
   if(qp.get('order')){const oid=qp.get('order');history.replaceState(0,'','/');setTimeout(()=>{if(st.ownerHero)go('s-studio');openCheckout();startOrderWatch(oid)},400);}
   else if(qp.get('paid'))setTimeout(()=>{toast('Welcome back — enter your unlock code');openCheckout()},600);
   if(st.ownerHero){paintReveal()}
-  if(!isAdmin)go(homeScreen());
+  if(!isAdmin){await refreshMe();if(ME){renderDash();go('s-dash')}else go(homeScreen())}
+  renderHeroLock();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 })();
 let deferredInstall=null;
