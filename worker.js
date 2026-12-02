@@ -351,10 +351,6 @@ function genCode() {
   return 'TA-' + s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
 }
 
-async function sha256(s) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
 function json(obj, status = 200, extraHeaders) {
   return new Response(JSON.stringify(obj), { status, headers: Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store' }, extraHeaders || {}) });
 }
